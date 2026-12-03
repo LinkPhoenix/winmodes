@@ -7,7 +7,12 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       Title="{l:T 'AI tools'}"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <StackPanel Margin="36,24,36,36" MaxWidth="1400">
+    <Grid Margin="36,24,36,36" MaxWidth="1400">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel>
         <controls:PageHeader Title="{l:T 'AI tools'}" Icon="Bot24" Accent="{x:Static app:Palette.Apps}">
             <TextBlock x:Name="Summary" Text="{l:T 'Looking for AI and coding tools…'}" Style="{StaticResource SecondaryTextStyle}" />
             <controls:PageHeader.Actions>
@@ -62,8 +67,22 @@
                 </ItemsControl>
             </StackPanel>
         </Border>
+        </StackPanel>
 
-        <ItemsControl x:Name="Tools">
+        <ItemsControl x:Name="Tools" Grid.Row="1" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+            <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </ItemsControl.Template>
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <StackPanel Margin="0,0,0,20">
@@ -176,5 +195,5 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-    </StackPanel>
+    </Grid>
 </Page>

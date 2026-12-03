@@ -28,17 +28,25 @@ public sealed class ModeEngine(IServiceControl services, ModePlanner planner, Pr
             StartedUtc = DateTimeOffset.UtcNow,
         };
 
+        var pending = new List<JournalEntry>();
         foreach (var change in plan.Changes.Where(change => change.Kind is ChangeKind.StopService or ChangeKind.StartService))
         {
             var entry = Record(change, session);
-            if (entry is null)
+            if (entry is not null)
             {
-                continue;
+                pending.Add(entry);
             }
+        }
 
+        // One save with every before-state, then execute; a crash still leaves enough to revert.
+        if (pending.Count > 0)
+        {
             journal.Save(session);
+        }
+
+        foreach (var entry in pending)
+        {
             Execute(entry, stopTargets);
-            journal.Save(session);
         }
 
         session.Completed = true;
@@ -147,24 +155,33 @@ public sealed class ModeEngine(IServiceControl services, ModePlanner planner, Pr
                 return;
             }
 
-            // Someone else changed the start type since the switch: their choice wins.
-            if (current.StartMode != ServiceStartMode.Manual)
+            // Restore the start type we recorded when we can. Unknown cannot be written back: keep the
+            // entry revertible instead of pretending the undo finished.
+            if (entry.BeforeStartMode is ServiceStartMode.Automatic or ServiceStartMode.Manual)
             {
-                Mark(entry, EntryOutcome.RevertSkipped, $"Start type is now {current.StartMode}; left as is.");
+                if (current.StartMode != entry.BeforeStartMode || entry.BeforeDelayedAutoStart != services.IsDelayedAutoStart(entry.Target))
+                {
+                    services.SetStartMode(entry.Target, entry.BeforeStartMode, entry.BeforeDelayedAutoStart);
+                }
+            }
+            else if (current.StartMode == ServiceStartMode.Manual)
+            {
+                // We set Manual but do not know what to put back; leave Manual and still try a restart below.
+                entry.Detail = $"Start type before the switch was {entry.BeforeStartMode}; left as Manual.";
+            }
+            else
+            {
+                entry.Detail = $"Start type is {current.StartMode} and was {entry.BeforeStartMode} before; cannot restore.";
                 return;
             }
 
-            if (entry.BeforeStartMode is ServiceStartMode.Automatic or ServiceStartMode.Manual)
-            {
-                services.SetStartMode(entry.Target, entry.BeforeStartMode, entry.BeforeDelayedAutoStart);
-            }
-
+            current = services.GetState(entry.Target) ?? current;
             if (entry.BeforeRunning && !current.IsRunning)
             {
                 services.StartService(entry.Target);
             }
 
-            Mark(entry, EntryOutcome.Reverted, null);
+            Mark(entry, EntryOutcome.Reverted, entry.Detail);
         }
         catch (Exception ex) when (IsServiceFailure(ex))
         {

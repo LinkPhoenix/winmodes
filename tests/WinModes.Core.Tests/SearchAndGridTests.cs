@@ -1,3 +1,5 @@
+using WinModes.Core.Layout;
+using WinModes.Core.Text;
 namespace WinModes.Core.Tests;
 
 public sealed class SearchAndGridTests

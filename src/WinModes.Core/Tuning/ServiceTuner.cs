@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using WinModes.Core.Engine;
 using WinModes.Core.Planning;
 using WinModes.Core.Protection;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tuning;
 

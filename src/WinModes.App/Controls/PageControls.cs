@@ -5,6 +5,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Wpf.Ui.Controls;
 using WinModes.Core;
+using WinModes.Core.Layout;
 
 namespace WinModes.App.Controls;
 

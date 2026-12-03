@@ -1,3 +1,4 @@
+using WinModes.Core.Engine;
 namespace WinModes.Core.Tests;
 
 public sealed class StartupEntryTests

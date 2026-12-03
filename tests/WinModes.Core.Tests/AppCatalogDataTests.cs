@@ -1,5 +1,6 @@
 using System.Text.Json;
 using WinModes.Core.Apps;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tests;
 

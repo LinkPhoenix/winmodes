@@ -8,6 +8,8 @@ using WinModes.App.Controls;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Planning;
+using WinModes.Core.Monitoring;
+using WinModes.Core.Text;
 
 namespace WinModes.App.Pages;
 
@@ -68,7 +70,7 @@ public partial class ProcessesPage : Page
         _refreshing = true;
         try
         {
-            _nodes = await Task.Run(ProcessActions.Sample);
+            _nodes = await Task.Run(() => ProcessActions.Sample());
             ShowRows();
 
             // Rows first, icons when they are read: reading them is most of the time the page took to appear.

@@ -1,3 +1,4 @@
+using WinModes.Core.IO;
 namespace WinModes.Core.Tests;
 
 public sealed class OperationGateTests

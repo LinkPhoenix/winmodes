@@ -9,6 +9,7 @@ using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Engine;
 using WinModes.Core.Tuning;
+using WinModes.Core.Text;
 
 namespace WinModes.App.Pages;
 

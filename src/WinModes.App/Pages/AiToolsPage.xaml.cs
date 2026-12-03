@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using WinModes.App.Services;
 using WinModes.Core.Planning;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 

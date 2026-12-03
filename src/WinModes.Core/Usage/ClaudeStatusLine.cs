@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Usage;
 

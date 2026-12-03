@@ -47,8 +47,8 @@ public sealed record SubscriptionStatus(string Tool, string Plan, LimitWindow? P
     IReadOnlyList<ModelLimit>? ModelLimits = null, ExtraUsage? Extra = null);
 
 /// <summary>
-/// Words for the plan and the usage limits the providers give to the sign-in of WinModes. Nothing is read from the files
-/// of Claude Code or Codex: the figures come from the providers' own answers (see <see cref="OnlineUsage"/>).
+/// Words for the plan and the usage limits the providers return. Figures come from the providers' own answers
+/// (see <see cref="OnlineUsage"/>); tokens may come from a WinModes sign-in or from the local CLI homes (<see cref="CliProviderAuth"/>).
 /// </summary>
 public static partial class Subscriptions
 {
@@ -63,7 +63,17 @@ public static partial class Subscriptions
         ["claude_pro"] = "Pro", ["claude_max"] = "Max", ["claude_team"] = "Team", ["claude_enterprise"] = "Enterprise",
     };
 
-    public static string DefaultCodexHome { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
+    /// <summary>Codex session home. Honours <c>CODEX_HOME</c> when the CLI config home is moved.</summary>
+    public static string DefaultCodexHome
+    {
+        get
+        {
+            var home = Environment.GetEnvironmentVariable("CODEX_HOME");
+            return string.IsNullOrWhiteSpace(home)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex")
+                : home.Trim().TrimEnd('\\', '/');
+        }
+    }
 
     /// <summary>
     /// The Claude plan from the profile the account gives (<c>/api/oauth/profile</c>): the organization type and the rate limit

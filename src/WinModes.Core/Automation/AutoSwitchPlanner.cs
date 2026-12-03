@@ -250,7 +250,9 @@ public sealed class AutoSwitchPlanner(AutoSwitchTiming? timing = null)
 
     private AutoSwitchDecision Activate((string Name, string Mode) wanted, List<(string Name, string Mode)> matches)
     {
-        // Every program of this mode that runs now is counted as acted on: undoing the mode by hand is respected for all of them.
+        // Only the mode being activated is marked handled. Clearing first lets a previous mode's tools
+        // re-trigger after a handover and later revert, while a manual undo of this mode still declines.
+        _handled.Clear();
         foreach (var match in matches.Where(match => SameMode(match.Mode, wanted.Mode)))
         {
             _handled.Add(match.Name);

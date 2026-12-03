@@ -61,7 +61,7 @@ public sealed class ModeEngineTests : IDisposable
     }
 
     [Fact]
-    public void Revert_LeavesServiceAloneWhenStartModeChangedSinceTheSwitch()
+    public void Revert_RestoresRecordedStartModeEvenWhenChangedSinceTheSwitch()
     {
         _services.Add("Scanner", ServiceStartMode.Automatic, running: true);
         var session = _engine.Apply(Stopping("Scanner"));
@@ -69,8 +69,9 @@ public sealed class ModeEngineTests : IDisposable
 
         _engine.Revert(session);
 
-        Assert.Equal(ServiceStartMode.Disabled, _services.GetState("Scanner")!.StartMode);
-        Assert.Equal(EntryOutcome.RevertSkipped, session.Entries[0].Outcome);
+        Assert.Equal(new ServiceState(ServiceStartMode.Automatic, IsRunning: true), _services.GetState("Scanner"));
+        Assert.Equal(EntryOutcome.Reverted, session.Entries[0].Outcome);
+        Assert.True(session.Reverted);
     }
 
     [Fact]

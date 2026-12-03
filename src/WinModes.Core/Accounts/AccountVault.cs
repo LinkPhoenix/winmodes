@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Accounts;
 

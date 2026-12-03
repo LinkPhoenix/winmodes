@@ -1,3 +1,4 @@
+using WinModes.Core.Monitoring;
 namespace WinModes.Core.Planning;
 
 /// <summary>One AI or coding tool and the rule that recognises its processes.</summary>

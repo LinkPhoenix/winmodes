@@ -1,5 +1,6 @@
 using WinModes.Core.Engine;
 using WinModes.Core.Tuning;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tests;
 

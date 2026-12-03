@@ -53,26 +53,42 @@ public sealed class WindowsSystemProbe : ISystemProbe
         }
     }
 
+    private static HashSet<string>? _documentedPolicies;
+    private static readonly object DocumentedPoliciesGate = new();
+
     private static HashSet<string> ReadPolicyDefinitions(string windows)
     {
-        var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var folder = Path.Combine(windows, "PolicyDefinitions");
-        foreach (var path in Directory.EnumerateFiles(folder, "*.admx", SearchOption.TopDirectoryOnly))
+        lock (DocumentedPoliciesGate)
         {
-            using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
-                MaxCharactersInDocument = 2 * 1024 * 1024 });
-            var document = XDocument.Load(reader);
-            foreach (var policy in document.Descendants().Where(element => element.Name.LocalName == "policy"))
+            if (_documentedPolicies is not null)
             {
-                var key = (string?)policy.Attribute("key");
-                var name = (string?)policy.Attribute("valueName");
-                if (key is null || name is null || !key.StartsWith(@"SOFTWARE\Policies\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase)) continue;
-                var scope = (string?)policy.Attribute("class");
-                if (scope is "Machine" or "Both") targets.Add($"{TweakHive.Machine}\\{key.TrimEnd('\\')}\\{name}");
-                if (scope is "User" or "Both") targets.Add($"{TweakHive.User}\\{key.TrimEnd('\\')}\\{name}");
+                return _documentedPolicies;
             }
+
+            var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var folder = Path.Combine(windows, "PolicyDefinitions");
+            if (Directory.Exists(folder))
+            {
+                foreach (var path in Directory.EnumerateFiles(folder, "*.admx", SearchOption.TopDirectoryOnly))
+                {
+                    using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
+                        MaxCharactersInDocument = 2 * 1024 * 1024 });
+                    var document = XDocument.Load(reader);
+                    foreach (var policy in document.Descendants().Where(element => element.Name.LocalName == "policy"))
+                    {
+                        var key = (string?)policy.Attribute("key");
+                        var name = (string?)policy.Attribute("valueName");
+                        if (key is null || name is null || !key.StartsWith(@"SOFTWARE\Policies\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase)) continue;
+                        var scope = (string?)policy.Attribute("class");
+                        if (scope is "Machine" or "Both") targets.Add($"{TweakHive.Machine}\\{key.TrimEnd('\\')}\\{name}");
+                        if (scope is "User" or "Both") targets.Add($"{TweakHive.User}\\{key.TrimEnd('\\')}\\{name}");
+                    }
+                }
+            }
+
+            _documentedPolicies = targets;
+            return targets;
         }
-        return targets;
     }
 
     [DllImport("MDMRegistration.dll", ExactSpelling = true)]
@@ -116,12 +132,32 @@ public sealed class WindowsSystemProbe : ISystemProbe
         }
     }
 
+    private HashSet<string>? _runningNames;
+    private long _runningNamesTick;
+    private static readonly long RunningNamesMaxAgeMs = 1000;
+
     public bool IsProcessRunning(string processFileName)
     {
-        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(processFileName));
+        EnsureRunningNames();
+        return _runningNames!.Contains(Path.GetFileNameWithoutExtension(processFileName));
+    }
+
+    public bool IsWslRunning() => IsProcessRunning(WslVmProcessName);
+
+    /// <summary>One process-table walk shared by every <see cref="IsProcessRunning"/> call for about a second (one Plan).</summary>
+    private void EnsureRunningNames()
+    {
+        var now = Environment.TickCount64;
+        if (_runningNames is not null && now - _runningNamesTick <= RunningNamesMaxAgeMs)
+        {
+            return;
+        }
+
+        var processes = Process.GetProcesses();
         try
         {
-            return processes.Length > 0;
+            _runningNames = new HashSet<string>(processes.Select(process => process.ProcessName), StringComparer.OrdinalIgnoreCase);
+            _runningNamesTick = now;
         }
         finally
         {
@@ -131,6 +167,4 @@ public sealed class WindowsSystemProbe : ISystemProbe
             }
         }
     }
-
-    public bool IsWslRunning() => IsProcessRunning(WslVmProcessName);
 }

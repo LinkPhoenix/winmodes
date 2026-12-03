@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using WinModes.Core.Protection;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Profiles;
 

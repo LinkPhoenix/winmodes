@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Usage.Tokens;
 
@@ -18,7 +19,8 @@ public sealed class TokenIndex
 
     private const int FormatVersion = 1;
     private const int BufferSize = 1 << 20;
-    private const int MaxLineBytes = 32 << 20;
+    // Cap like Orca's scan worker: a pathological JSONL line must not pin tens of MiB.
+    private const int MaxLineBytes = 1 << 20;
 
     private static readonly string[] CodexFolders = ["sessions", "archived_sessions"];
 
@@ -27,7 +29,22 @@ public sealed class TokenIndex
     public static string DefaultPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinModes", "token-index.json");
 
-    public static string DefaultClaudeFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "projects");
+    /// <summary>
+    /// Claude Code projects folder. Honours <c>CLAUDE_CONFIG_DIR</c> the way Claude Code and Orca do when the config home is moved.
+    /// </summary>
+    public static string DefaultClaudeFolder
+    {
+        get
+        {
+            var home = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR");
+            if (string.IsNullOrWhiteSpace(home))
+            {
+                home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+            }
+
+            return Path.Combine(home.Trim().TrimEnd('\\', '/'), "projects");
+        }
+    }
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, FileMark> _claudeFiles = new(StringComparer.OrdinalIgnoreCase);
@@ -70,7 +87,13 @@ public sealed class TokenIndex
     {
         var cutoff = now.AddDays(-RetainDays).UtcDateTime;
         var claude = Recent(claudeFolder, cutoff);
-        var codex = CodexFolders.SelectMany(folder => Recent(Path.Combine(codexHome, folder), cutoff)).ToList();
+        // CODEX_HOME override, same as the Codex CLI and Orca when the session home is moved.
+        var home = string.IsNullOrWhiteSpace(codexHome)
+            ? Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } moved
+                ? moved
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex")
+            : codexHome;
+        var codex = CodexFolders.SelectMany(folder => Recent(Path.Combine(home, folder), cutoff)).ToList();
 
         var work = new List<(FileInfo File, bool IsClaude)>();
         lock (_gate)

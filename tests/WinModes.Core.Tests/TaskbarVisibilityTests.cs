@@ -1,3 +1,4 @@
+using WinModes.Core.Shell;
 namespace WinModes.Core.Tests;
 
 public sealed class TaskbarVisibilityTests

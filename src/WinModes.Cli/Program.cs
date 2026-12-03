@@ -3,6 +3,7 @@ using WinModes.Core.Profiles;
 using WinModes.Core.Protection;
 using WinModes.Core.Usage;
 using WinModes.Core.Usage.Tokens;
+using WinModes.Core.IO;
 
 const int ExitOk = 0;
 const int ExitUsage = 2;
@@ -14,7 +15,7 @@ if (args.Length == 0 || args[0] is "-h" or "--help")
     return args.Length == 0 ? ExitUsage : ExitOk;
 }
 
-var root = WinModes.Core.RepositoryLocator.Find(GetOption(args, "--root") ?? Environment.CurrentDirectory);
+var root = RepositoryLocator.Find(GetOption(args, "--root") ?? Environment.CurrentDirectory);
 if (root is null)
 {
     Console.Error.WriteLine("Cannot find the win-modes data (data/protected.json). Use --root <path>.");

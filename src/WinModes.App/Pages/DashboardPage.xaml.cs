@@ -8,6 +8,7 @@ using WinModes.App.Controls;
 using WinModes.App.Services;
 using WinModes.Core.Planning;
 using WinModes.Core.Profiles;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 
@@ -20,13 +21,13 @@ public partial class DashboardPage : Page
     private static readonly TimeSpan FastInterval = TimeSpan.FromSeconds(1);
     // Enumerating every process and service is heavier; do it every few fast ticks.
     private const int SlowEveryTicks = 3;
-    private const int ModesEveryTicks = 15;
     private static readonly Brush[] BarColors = [Palette.Apps, Palette.Container, Palette.Start, Palette.Power, Palette.Stop];
     private static readonly Brush InactiveDot = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
 
     private readonly SystemMonitor _monitor = new();
     private MonitoringSettings _monitoring = new();
     private bool _gpuDiskRunning;
+    private bool _vitalsRunning;
     private readonly DispatcherTimer _timer = new() { Interval = FastInterval };
     private readonly List<QuickMode> _modes;
     private int _tick;
@@ -46,12 +47,20 @@ public partial class DashboardPage : Page
         {
             _tick = 0;
             ApplyMonitoring();
+            ModeSwitcher.Changed += OnModeChanged;
             _timer.Start();
             await OnTickAsync();
+            await RefreshModesAsync();
         };
         // Stop sampling when the page is not shown, so a hidden window costs nothing.
-        Unloaded += (_, _) => _timer.Stop();
+        Unloaded += (_, _) =>
+        {
+            _timer.Stop();
+            ModeSwitcher.Changed -= OnModeChanged;
+        };
     }
+
+    private void OnModeChanged() => Dispatcher.BeginInvoke(async () => await RefreshModesAsync());
 
     private async Task OnTickAsync()
     {
@@ -60,7 +69,7 @@ public partial class DashboardPage : Page
             return;
         }
 
-        RefreshVitals();
+        await RefreshVitalsAsync();
         _ = RefreshGpuDiskAsync();
 
         var tick = _tick++;
@@ -71,10 +80,6 @@ public partial class DashboardPage : Page
             {
                 // Returns at once when the processes and the AI tools are both turned off.
                 await RefreshProcessesAsync();
-                if (tick % ModesEveryTicks == 0)
-                {
-                    await RefreshModesAsync();
-                }
             }
             finally
             {
@@ -113,16 +118,49 @@ public partial class DashboardPage : Page
     private void OnOpenMonitoring(object sender, RoutedEventArgs e) =>
         (Application.Current.MainWindow as MainWindow)?.NavigateTo(typeof(SettingsPage));
 
-    private void RefreshVitals()
+    private async Task RefreshVitalsAsync()
     {
+        if (_vitalsRunning)
+        {
+            return;
+        }
+
+        _vitalsRunning = true;
         try
         {
-            var culture = CultureInfo.CurrentCulture;
-
-            if (_monitoring.Cpu)
+            var monitoring = _monitoring;
+            var (cpu, cores, down, up, memory, failed) = await Task.Run(() =>
             {
-                var cpu = _monitor.SampleCpuPercent();
-                CoreBars.Show(_monitor.SampleCoresPercent());
+                try
+                {
+                    double cpuValue = 0;
+                    IReadOnlyList<double> coreValues = [];
+                    if (monitoring.Cpu)
+                    {
+                        cpuValue = _monitor.SampleCpuPercent();
+                        coreValues = _monitor.SampleCoresPercent();
+                    }
+
+                    var network = monitoring.Network ? _monitor.SampleNetwork() : (0d, 0d);
+                    var memorySample = monitoring.Memory ? SystemMonitor.SampleMemory() : default(MemorySample?);
+                    return (cpuValue, coreValues, network.Item1, network.Item2, memorySample, false);
+                }
+                catch (Exception ex) when (ex is Win32Exception or System.Net.NetworkInformation.NetworkInformationException)
+                {
+                    return (0d, (IReadOnlyList<double>)[], 0d, 0d, default(MemorySample?), true);
+                }
+            });
+
+            if (failed)
+            {
+                MemoryDetail.Text = Loc.T("System figures are unavailable.");
+                return;
+            }
+
+            var culture = CultureInfo.CurrentCulture;
+            if (monitoring.Cpu)
+            {
+                CoreBars.Show(cores);
                 Smooth.To(CpuGauge, RingGauge.ValueProperty, cpu);
                 CpuValue.Text = string.Create(culture, $"{cpu:0} %");
                 Smooth.To(CpuBar, SegmentBar.ValueProperty, cpu);
@@ -130,31 +168,29 @@ public partial class DashboardPage : Page
                 CpuChartValue.Text = string.Create(culture, $"{cpu:0.0} %");
             }
 
-            if (_monitoring.Network)
+            if (monitoring.Network)
             {
-                var (down, up) = _monitor.SampleNetwork();
                 NetworkValue.Text = string.Create(culture, $"\u2193 {down:0.0}  \u2191 {up:0.0} Mb/s");
             }
 
-            if (_monitoring.Memory)
+            if (monitoring.Memory && memory is { } sample)
             {
-                var memory = SystemMonitor.SampleMemory();
-                Smooth.To(MemoryGauge, RingGauge.ValueProperty, memory.UsedPercent);
-                MemoryValue.Text = string.Create(culture, $"{memory.UsedPercent:0} %");
-                MemoryDetail.Text = string.Create(culture, $"{memory.UsedGb:0.0} / {memory.TotalGb:0.0} GB");
-                MemoryFree.Text = Loc.F("{0:0.0} GB available", memory.AvailableGb);
-                Smooth.To(MemoryBar, SegmentBar.ValueProperty, memory.UsedPercent);
-                MemoryChart.Push(memory.UsedPercent);
-                MemoryChartValue.Text = string.Create(culture, $"{memory.UsedPercent:0.0} %");
-                MemoryInUse.Text = string.Create(culture, $"{memory.UsedGb:0.0} GB");
-                MemoryAvailable.Text = string.Create(culture, $"{memory.AvailableGb:0.0} GB");
-                MemoryCommitted.Text = string.Create(culture, $"{memory.CommittedGb:0.0} / {memory.CommitLimitGb:0.0} GB");
-                MemoryCached.Text = string.Create(culture, $"{memory.CachedGb:0.0} GB");
+                Smooth.To(MemoryGauge, RingGauge.ValueProperty, sample.UsedPercent);
+                MemoryValue.Text = string.Create(culture, $"{sample.UsedPercent:0} %");
+                MemoryDetail.Text = string.Create(culture, $"{sample.UsedGb:0.0} / {sample.TotalGb:0.0} GB");
+                MemoryFree.Text = Loc.F("{0:0.0} GB available", sample.AvailableGb);
+                Smooth.To(MemoryBar, SegmentBar.ValueProperty, sample.UsedPercent);
+                MemoryChart.Push(sample.UsedPercent);
+                MemoryChartValue.Text = string.Create(culture, $"{sample.UsedPercent:0.0} %");
+                MemoryInUse.Text = string.Create(culture, $"{sample.UsedGb:0.0} GB");
+                MemoryAvailable.Text = string.Create(culture, $"{sample.AvailableGb:0.0} GB");
+                MemoryCommitted.Text = string.Create(culture, $"{sample.CommittedGb:0.0} / {sample.CommitLimitGb:0.0} GB");
+                MemoryCached.Text = string.Create(culture, $"{sample.CachedGb:0.0} GB");
             }
         }
-        catch (Exception ex) when (ex is Win32Exception or System.Net.NetworkInformation.NetworkInformationException)
+        finally
         {
-            MemoryDetail.Text = Loc.T("System figures are unavailable.");
+            _vitalsRunning = false;
         }
     }
 
@@ -208,11 +244,12 @@ public partial class DashboardPage : Page
         {
             var (snapshot, totalMemoryGb, rows, aiRows) = await Task.Run(() =>
             {
-                var aiList = monitoring.AiTools ? BuildAiRows(AiToolCatalog.FindSessions(ProcessActions.Sample())) : [];
+                var nodes = monitoring.AiTools || monitoring.Processes ? ProcessActions.Sample() : [];
+                var aiList = monitoring.AiTools ? BuildAiRows(AiToolCatalog.FindSessions(nodes)) : [];
                 var list = new List<ProcessRow>();
                 if (monitoring.Processes)
                 {
-                    var groups = SystemMonitor.GetProcessGroups().Take(TopProcessCount).ToList();
+                    var groups = SystemMonitor.GetProcessGroups(nodes).Take(TopProcessCount).ToList();
                     var largest = groups.Count > 0 ? Math.Max(groups[0].PrivateMemoryMb, 1) : 1;
                     var culture = CultureInfo.CurrentCulture;
                     list = [.. groups.Select((group, index) => new ProcessRow(

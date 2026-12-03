@@ -1,5 +1,6 @@
 using WinModes.Core.Planning;
 using WinModes.Core.Usage;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.Core.Tests;
 

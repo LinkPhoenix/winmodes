@@ -2,6 +2,7 @@ using WinModes.Core.Planning;
 using WinModes.Core.Profiles;
 using WinModes.Core.Protection;
 using WinModes.Core.Tuning;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tests;
 

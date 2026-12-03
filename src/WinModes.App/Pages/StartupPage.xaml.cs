@@ -5,6 +5,7 @@ using System.Windows.Media;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Apps;
+using WinModes.Core.Text;
 
 namespace WinModes.App.Pages;
 

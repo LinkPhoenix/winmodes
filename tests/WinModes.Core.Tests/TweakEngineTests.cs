@@ -1,4 +1,5 @@
 using WinModes.Core.Tuning;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tests;
 
@@ -118,6 +119,8 @@ public sealed class TweakEngineTests : IDisposable
         Assert.Equal(TuneOutcome.Done, result.Outcome);
         Assert.NotNull(result.Detail);
         Assert.Equal("5", _registry.Read(TweakHive.User, @"Software\Test", "UserValue").Value);
+        // The foreign value stays journaled so a later undo can still put the previous one back.
+        Assert.Contains("sample", Engine(false).JournaledIds());
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using WinModes.App.Controls;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Accounts;
+using WinModes.Core.Shell;
 using WinModes.Core.Usage;
 
 namespace WinModes.App.Pages;
@@ -146,11 +147,20 @@ public partial class WidgetPage : Page
         var signedIn = AccountSession.IsSignedIn(provider);
         button.Content = signedIn ? Loc.T("Sign out") : Loc.T("Sign in");
         button.IsEnabled = true;
-        row.Description = !signedIn
-            ? Loc.F("Not signed in. Sign in so WinModes reads your {0} usage reliably, with a session of its own.", provider.DisplayName)
-            : !Privacy.Enabled && AccountSession.Email(provider) is { Length: > 0 } email
+        if (signedIn)
+        {
+            row.Description = !Privacy.Enabled && AccountSession.Email(provider) is { Length: > 0 } email
                 ? Loc.F("Signed in as {0}. The usage is read online with this session.", email)
                 : Loc.T("Signed in. The usage is read online with this session.");
+            return;
+        }
+
+        // Like Orca: Claude Code / Codex CLI credentials on this PC are enough — WinModes sign-in is optional.
+        row.Description = provider == AccountProvider.Claude && CliProviderAuth.HasClaude()
+            ? Loc.T("Claude Code is signed in on this PC. WinModes reads usage from that session; a WinModes sign-in is optional.")
+            : provider == AccountProvider.ChatGpt && CliProviderAuth.HasCodex()
+                ? Loc.T("Codex is signed in on this PC. WinModes reads usage from that session; a WinModes sign-in is optional.")
+                : Loc.F("Not signed in. Sign in so WinModes reads your {0} usage reliably, with a session of its own.", provider.DisplayName);
     }
 
     /// <summary>Both directions ask first. Signing out deletes the tokens; signing in opens the browser and waits for it to come back.</summary>

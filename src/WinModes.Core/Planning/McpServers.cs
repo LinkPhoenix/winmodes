@@ -1,3 +1,4 @@
+using WinModes.Core.Monitoring;
 namespace WinModes.Core.Planning;
 
 /// <summary>An MCP server that several AI sessions each started a copy of.</summary>

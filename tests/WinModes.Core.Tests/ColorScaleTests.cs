@@ -1,3 +1,4 @@
+using WinModes.Core.Layout;
 namespace WinModes.Core.Tests;
 
 public sealed class ColorScaleTests

@@ -3,6 +3,7 @@ using System.Security;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using WinModes.Core.Engine;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Tuning;
 
@@ -359,15 +360,18 @@ public sealed class TweakEngine(IRegistryAccess registry, ITaskControl tasks, Tw
         try
         {
             var leftAlone = 0;
+            var restoredValues = new List<TweakValueRecord>();
             foreach (var value in Enumerable.Reverse(values))
             {
-                // Someone else changed the value since: their choice wins.
+                // Someone else changed the value since: keep the journal row so a later undo can retry.
                 var live = registry.Read(value.Hive, value.Path, value.Name);
                 if (value.WrittenAbsent ? live.Exists : !live.Matches(value.WrittenKind, value.Written))
                 {
                     leftAlone++;
+                    continue;
                 }
-                else if (value is { Existed: true, PreviousKind: { } kind, Previous: { } previous })
+
+                if (value is { Existed: true, PreviousKind: { } kind, Previous: { } previous })
                 {
                     registry.Write(value.Hive, value.Path, value.Name, kind, previous);
                 }
@@ -376,19 +380,24 @@ public sealed class TweakEngine(IRegistryAccess registry, ITaskControl tasks, Tw
                     registry.Delete(value.Hive, value.Path, value.Name);
                 }
 
-                if ((value.WrittenAbsent ? !live.Exists : live.Matches(value.WrittenKind, value.Written))
-                    && registry.Read(value.Hive, value.Path, value.Name) is { } restored
+                if (registry.Read(value.Hive, value.Path, value.Name) is { } restored
                     && (value.Existed ? !restored.Matches(value.PreviousKind!.Value, value.Previous!) : restored.Exists))
+                {
                     return Result(TuneOutcome.Failed, "Windows did not restore the recorded value. The recovery record was kept.");
+                }
+
+                restoredValues.Add(value);
             }
 
+            var restoredTasks = new List<string>();
             foreach (var task in disabledTasks.Where(task => tasks.IsEnabled(task) == false))
             {
                 tasks.SetEnabled(task, enabled: true);
+                restoredTasks.Add(task);
             }
 
-            record.Values.RemoveAll(values.Contains);
-            record.DisabledTasks.RemoveAll(disabledTasks.Contains);
+            record.Values.RemoveAll(restoredValues.Contains);
+            record.DisabledTasks.RemoveAll(restoredTasks.Contains);
             if (record.Values.Count == 0 && record.DisabledTasks.Count == 0)
             {
                 records.Remove(record);

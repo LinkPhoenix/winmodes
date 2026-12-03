@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using WinModes.Core.Engine;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 
@@ -215,18 +216,19 @@ public partial class AboutPage : Page
         {
             var report = await Task.Run(() =>
             {
-                var snapshot = WinModes.Core.Planning.SystemSnapshot.Capture();
+                var snapshot = WinModes.Core.Monitoring.SystemSnapshot.Capture();
+                var nodes = Services.ProcessActions.Sample();
                 return WinModes.Core.Reports.SystemReport.Build(new WinModes.Core.Reports.SystemReportData(
                     AppInfo.FullVersion,
                     DateTime.Now,
                     RuntimeInformation.OSDescription,
                     Environment.ProcessorCount,
-                    WinModes.Core.Planning.SystemMonitor.SampleMemory(),
+                    WinModes.Core.Monitoring.SystemMonitor.SampleMemory(),
                     Services.ModeSwitcher.ActiveMode,
                     snapshot.ProcessCount,
                     snapshot.RunningServiceCount,
-                    [.. WinModes.Core.Planning.SystemMonitor.GetProcessGroups().Take(ReportProcessCount)],
-                    WinModes.Core.Planning.AiToolCatalog.FindSessions(Services.ProcessActions.Sample())));
+                    [.. WinModes.Core.Monitoring.SystemMonitor.GetProcessGroups(nodes).Take(ReportProcessCount)],
+                    WinModes.Core.Planning.AiToolCatalog.FindSessions(nodes)));
             });
             await System.IO.File.WriteAllTextAsync(dialog.FileName, report);
             ReportText.Text = Loc.T("Report saved. Read it before sharing it: it lists the programs running on this PC.");
@@ -279,3 +281,4 @@ public partial class AboutPage : Page
         using var browser = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 }
+

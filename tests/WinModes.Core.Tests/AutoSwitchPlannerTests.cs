@@ -201,6 +201,20 @@ public sealed class AutoSwitchPlannerTests
     }
 
     [Fact]
+    public void Evaluate_AfterHandoverAway_PreviousModeCanTakeOverAgainWhileItsToolStillRuns()
+    {
+        var (planner, _) = Activated("code", "Code");
+
+        // Game takes over while Code is still open (clears Code from _handled).
+        Assert.Equal(AutoSwitchKind.None, planner.Evaluate(Rules, Running("Code", "cs2"), "code", true, true, At(20)).Kind);
+        Assert.Equal(new AutoSwitchDecision(AutoSwitchKind.Activate, "game", "cs2"), planner.Evaluate(Rules, Running("Code", "cs2"), "code", true, true, At(30)));
+
+        // Game closes; Code is still running and must hand back to code after grace (not stay Declined).
+        Assert.Equal(AutoSwitchKind.None, planner.Evaluate(Rules, Running("Code"), "game", true, true, At(40)).Kind);
+        Assert.Equal(new AutoSwitchDecision(AutoSwitchKind.Activate, "code", "Code"), planner.Evaluate(Rules, Running("Code"), "game", true, true, At(100)));
+    }
+
+    [Fact]
     public void Evaluate_LetsALowerRuleActAfterTheUserLeftTheHigherMode()
     {
         var (planner, _) = Activated("game", "cs2");

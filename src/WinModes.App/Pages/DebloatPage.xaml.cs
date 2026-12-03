@@ -6,6 +6,7 @@ using WinModes.App.Controls;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Apps;
+using WinModes.Core.Text;
 
 namespace WinModes.App.Pages;
 
@@ -362,12 +363,14 @@ public partial class DebloatPage : Page
         }).ToList();
         VisibleCount.Text = Loc.F("{0} shown", shownRows.Count);
         _visibleRows = shownRows;
-        RowsList.ItemsSource = shownRows;
-        RowsCards.ItemsSource = shownRows;
-        RowsCompact.ItemsSource = shownRows;
-        RowsList.Visibility = ViewMode.Mode == PageViewMode.List ? Visibility.Visible : Visibility.Collapsed;
-        RowsCards.Visibility = ViewMode.Mode == PageViewMode.Cards ? Visibility.Visible : Visibility.Collapsed;
-        RowsCompact.Visibility = ViewMode.Mode == PageViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
+        // Only the visible layout holds the list: the other two stay empty so filter rebuilds stay cheap.
+        var mode = ViewMode.Mode;
+        RowsList.ItemsSource = mode == PageViewMode.List ? shownRows : null;
+        RowsCards.ItemsSource = mode == PageViewMode.Cards ? shownRows : null;
+        RowsCompact.ItemsSource = mode == PageViewMode.Compact ? shownRows : null;
+        RowsList.Visibility = mode == PageViewMode.List ? Visibility.Visible : Visibility.Collapsed;
+        RowsCards.Visibility = mode == PageViewMode.Cards ? Visibility.Visible : Visibility.Collapsed;
+        RowsCompact.Visibility = mode == PageViewMode.Compact ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Visibility = shownRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Hint = terms.Length > 0 || showAbsent
             ? Loc.T("Try another search or clear filters.")

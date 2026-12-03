@@ -36,6 +36,30 @@ public sealed class OnlineUsageTests : IDisposable
     }
 
     [Fact]
+    public void CodexAnswer_MapsWindowsByDuration_WhenPrimaryAndSecondaryAreSwapped()
+    {
+        // Labels disagree with durations (seen in the wild): 7-day under primary, 5-hour under secondary.
+        var status = OnlineUsage.ParseCodex(
+            """{"plan_type":"plus","rate_limit":{"primary_window":{"used_percent":70,"limit_window_seconds":604800,"reset_at":1791055000},"secondary_window":{"used_percent":15,"window_duration_mins":300,"reset_at":1790856000}}}""",
+            Now);
+
+        Assert.NotNull(status);
+        Assert.Equal(new LimitWindow(15, 300, DateTimeOffset.FromUnixTimeSeconds(1790856000)), status.Primary);
+        Assert.Equal(new LimitWindow(70, 10080, DateTimeOffset.FromUnixTimeSeconds(1791055000)), status.Secondary);
+    }
+
+    [Fact]
+    public void CodexAnswer_AcceptsRemainingPercent()
+    {
+        var status = OnlineUsage.ParseCodex(
+            """{"plan_type":"plus","rate_limit":{"primary_window":{"remaining_percent":60,"limit_window_seconds":18000},"secondary_window":{"remaining_percent":1,"limit_window_seconds":604800}}}""",
+            Now);
+
+        Assert.Equal(40, status!.Primary!.UsedPercent);
+        Assert.Equal(99, status.Secondary!.UsedPercent);
+    }
+
+    [Fact]
     public void GrokAnswer_GivesTheWeeklyCredits()
     {
         var status = OnlineUsage.ParseGrok(
@@ -175,8 +199,13 @@ public sealed class OnlineUsageTests : IDisposable
         Assert.Equal("chatgpt.com", codex.Address.Host);
         Assert.Equal("Bearer codex-token", codex.Headers["Authorization"]);
         Assert.Equal("account-1", codex.Headers["ChatGPT-Account-Id"]);
+        Assert.Equal("codex-cli", codex.Headers["User-Agent"]);
+        Assert.Equal("codex-1", codex.Headers["OpenAI-Beta"]);
+        Assert.Equal("Codex Desktop", codex.Headers["originator"]);
         Assert.Equal("api.anthropic.com", claude.Address.Host);
         Assert.Equal("Bearer claude-token", claude.Headers["Authorization"]);
+        Assert.Equal("claude-code/2.1.0", claude.Headers["User-Agent"]);
+        Assert.Equal("claude-code/2.1.0", profile.Headers["User-Agent"]);
         Assert.Equal("/api/oauth/profile", profile.Address.AbsolutePath);
         Assert.Equal("api.anthropic.com", profile.Address.Host);
         Assert.Throws<ArgumentException>(() => OnlineUsage.ClaudeRequestFor(""));

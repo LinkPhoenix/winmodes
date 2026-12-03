@@ -8,6 +8,7 @@ using WinModes.App.Controls;
 using WinModes.App.Services;
 using WinModes.Core.Automation;
 using WinModes.Core.Planning;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 
@@ -199,7 +200,7 @@ public partial class AutomationPage : Page
     /// <summary>Which of the coding tools have a session open now, to tell the user which ones would act.</summary>
     private async Task FindOpenToolsAsync()
     {
-        _openTools = await Task.Run(() => AiToolCatalog.FindSessions(new ProcessSampler().Sample()).Select(session => session.Tool.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        _openTools = await Task.Run(() => AiToolCatalog.FindSessions(ProcessActions.Sample()).Select(session => session.Tool.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
         ShowTools(AppSettings.Load().AutoSwitch.Rules);
     }
 

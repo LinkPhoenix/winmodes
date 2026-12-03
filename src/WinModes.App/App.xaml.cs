@@ -7,6 +7,9 @@ using WinModes.Core.Planning;
 using WinModes.Core.Profiles;
 using WinModes.Core.Protection;
 using Forms = System.Windows.Forms;
+using WinModes.Core.IO;
+using WinModes.Core.Engine;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App;
 
@@ -687,11 +690,33 @@ public partial class App : Application, IDisposable
 
     public void Dispose()
     {
+        if (_planTimer is not null)
+        {
+            _planTimer.Stop();
+            _planTimer = null;
+        }
+
+        if (_listening)
+        {
+            _liveStats.Updated -= OnStats;
+            _listening = false;
+        }
+
+        _liveStats.SetDemand(this, StatsSources.None);
+        Services.AccountSession.SessionEnded -= OnSessionEnded;
         _hotkeys?.Dispose();
         _taskbarWidget?.Close();
+        _taskbarWidget = null;
+        if (_widget is not null)
+        {
+            _widget.Close();
+            _widget = null;
+        }
+
         _trayMeter?.Dispose();
         _trayIcon?.Dispose();
         _singleInstance?.Dispose();
+        Services.GpuDiskMonitor.Shared.Dispose();
         GC.SuppressFinalize(this);
     }
 }

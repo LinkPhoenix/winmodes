@@ -190,8 +190,8 @@ pwsh -NoProfile -File tools/package.ps1 -Version 0.3.0   # or 0.9.3-beta.2026100
 
 | Path | Content |
 |---|---|
-| `src/WinModes.Core` | Profiles, protection policy, planner, journaled engine |
-| `src/WinModes.App` | WPF app (WPF-UI), dashboard and pages |
+| `src/WinModes.Core` | Domain library: `Engine`, `Planning`, `Monitoring`, `Protection`, `Profiles`, `Tuning`, `Apps`, `Automation`, `Usage`, `Accounts`, `Updates`, plus `IO` / `Shell` / `Layout` / `Text` helpers |
+| `src/WinModes.App` | WPF app (WPF-UI): `Pages`, `Windows`, `Controls`, and `Services` grouped by domain (Modes, Monitoring, Tweaks, Shell, …) |
 | `src/WinModes.Elevated` | Helper that applies service changes with administrator rights |
 | `src/WinModes.StatusLine` | Tiny program Claude Code runs as its status line, to record the usage of your plan for the widget |
 | `src/WinModes.Cli` | Read-only command line |

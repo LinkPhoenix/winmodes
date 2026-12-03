@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Engine;
+using WinModes.Core.IO;
 
 namespace WinModes.App.Pages;
 
@@ -83,7 +84,7 @@ public partial class SettingsPage : Page
 
     private void ShowStartupWarning()
     {
-        var broken = AppSettings.StartupState == WinModes.Core.StartupState.TargetMissing;
+        var broken = AppSettings.StartupState == StartupState.TargetMissing;
         StartupWarning.Visibility = broken ? Visibility.Visible : Visibility.Collapsed;
         StartupWarning.Background = Palette.Tint(Palette.Power);
         StartupWarning.BorderBrush = Palette.Power;

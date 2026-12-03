@@ -8,6 +8,8 @@ using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Planning;
 using WinModes.Core.Tuning;
+using WinModes.Core.Text;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 
@@ -16,9 +18,11 @@ public partial class ServicesPage : Page
 {
     private IReadOnlyList<ServiceInfo> _services = [];
     private Dictionary<string, ServiceTweak> _tweaks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string?> _paths = new(StringComparer.OrdinalIgnoreCase);
     private readonly ObservableCollection<RowHolder<Row>> _rows = [];
     private bool _menuOpen;
     private bool _changing;
+    private bool _pathsLoaded;
 
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
 
@@ -49,9 +53,30 @@ public partial class ServicesPage : Page
         _refreshing = true;
         try
         {
-            (_services, _tweaks) = await Task.Run(() => (
-                SystemMonitor.GetServices(),
-                ServiceTuning.Store.Load().ToDictionary(tweak => tweak.Service, StringComparer.OrdinalIgnoreCase)));
+            var loadPaths = !_pathsLoaded;
+            (_services, _tweaks) = await Task.Run(() =>
+            {
+                var services = SystemMonitor.GetServices(withExecutablePaths: loadPaths);
+                if (!loadPaths)
+                {
+                    services = [.. services.Select(service => service with
+                    {
+                        ExecutablePath = _paths.GetValueOrDefault(service.Name) ?? service.ExecutablePath,
+                    })];
+                }
+
+                return (services, ServiceTuning.Store.Load().ToDictionary(tweak => tweak.Service, StringComparer.OrdinalIgnoreCase));
+            });
+            if (loadPaths)
+            {
+                foreach (var service in _services)
+                {
+                    _paths[service.Name] = service.ExecutablePath;
+                }
+
+                _pathsLoaded = true;
+            }
+
             ApplyFilter();
 
             // Rows first, icons when they are read: reading them is most of the time the page took to appear.

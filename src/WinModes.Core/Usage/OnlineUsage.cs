@@ -7,18 +7,24 @@ namespace WinModes.Core.Usage;
 public sealed record UsageRequest(Uri Address, IReadOnlyDictionary<string, string> Headers);
 
 /// <summary>
-/// The plan usage, asked to each provider with the sign-in of WinModes itself. The token is read when a request is built, sent
-/// only to the provider that issued it, and renewed by the app. Nothing is read from the files of Claude Code, Codex or Grok.
+/// The plan usage, asked to each provider. The caller supplies a bearer token (WinModes vault or the local Claude Code / Codex
+/// CLI files, as Orca does). The token is sent only to the provider that issued it.
 /// </summary>
 public static class OnlineUsage
 {
     private const string CodexTool = "Codex";
     private const string ClaudeTool = "Claude";
     private const string GrokTool = "Grok";
-    private const string UserAgent = "WinModes";
+    // Same product User-Agents Orca and the official CLIs send: the providers gate fields on these strings.
+    private const string ClaudeUserAgent = "claude-code/2.1.0";
+    private const string CodexUserAgent = "codex-cli";
+    private const string GrokUserAgent = "WinModes";
+    private const string CodexOpenAiBeta = "codex-1";
+    private const string CodexOriginator = "Codex Desktop";
     private const int SecondsPerMinute = 60;
     private const int FiveHourMinutes = 300;
     private const int SevenDayMinutes = 10080;
+    private const int WindowMinutesTolerance = 1;
 
     // The endpoint the open-source Codex client reads its limits from (codex-rs/backend-client).
     private static readonly Uri CodexAddress = new("https://chatgpt.com/backend-api/wham/usage");
@@ -43,7 +49,13 @@ public static class OnlineUsage
     public static UsageRequest CodexRequestFor(string accessToken, string? accountId)
     {
         ArgumentException.ThrowIfNullOrEmpty(accessToken);
-        var headers = new Dictionary<string, string> { ["Authorization"] = $"Bearer {accessToken}", ["User-Agent"] = UserAgent };
+        var headers = new Dictionary<string, string>
+        {
+            ["Authorization"] = $"Bearer {accessToken}",
+            ["User-Agent"] = CodexUserAgent,
+            ["OpenAI-Beta"] = CodexOpenAiBeta,
+            ["originator"] = CodexOriginator,
+        };
         if (!string.IsNullOrEmpty(accountId))
         {
             headers["ChatGPT-Account-Id"] = accountId;
@@ -60,7 +72,7 @@ public static class OnlineUsage
         {
             ["Authorization"] = $"Bearer {accessToken}",
             ["anthropic-beta"] = "oauth-2025-04-20",
-            ["User-Agent"] = UserAgent,
+            ["User-Agent"] = ClaudeUserAgent,
         });
     }
 
@@ -76,7 +88,7 @@ public static class OnlineUsage
             ["x-authenticateresponse"] = "authenticate-response",
             ["x-userid"] = userId,
             ["x-grok-client-version"] = GrokClientVersion,
-            ["User-Agent"] = UserAgent,
+            ["User-Agent"] = GrokUserAgent,
         });
     }
 
@@ -138,7 +150,7 @@ public static class OnlineUsage
         {
             ["Authorization"] = $"Bearer {accessToken}",
             ["anthropic-beta"] = "oauth-2025-04-20",
-            ["User-Agent"] = UserAgent,
+            ["User-Agent"] = ClaudeUserAgent,
         });
     }
 
@@ -183,8 +195,8 @@ public static class OnlineUsage
             LimitWindow? primary = null, secondary = null;
             if (root.TryGetProperty("rate_limit", out var limit) && limit.ValueKind == JsonValueKind.Object)
             {
-                primary = CodexWindow(limit, "primary_window");
-                secondary = CodexWindow(limit, "secondary_window");
+                // Orca maps by duration, not by the primary/secondary labels: the API has swapped them before.
+                (primary, secondary) = CodexWindows(CodexWindow(limit, "primary_window"), CodexWindow(limit, "secondary_window"));
             }
 
             int? resets = root.TryGetProperty("rate_limit_reset_credits", out var credits) && credits.ValueKind == JsonValueKind.Object
@@ -252,19 +264,67 @@ public static class OnlineUsage
 
     private static LimitWindow? CodexWindow(JsonElement limit, string name)
     {
-        if (!limit.TryGetProperty(name, out var window) || window.ValueKind != JsonValueKind.Object
-            || !window.TryGetProperty("used_percent", out var used) || used.ValueKind != JsonValueKind.Number
-            || UsageNumbers.Percent(used) is not { } usedPercent)
+        if (!limit.TryGetProperty(name, out var window) || window.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        // Official / Orca shape: used_percent. Some RPC answers give remaining_percent instead.
+        double? usedPercent = null;
+        if (window.TryGetProperty("used_percent", out var used) && used.ValueKind == JsonValueKind.Number)
+        {
+            usedPercent = UsageNumbers.Percent(used);
+        }
+        else if (window.TryGetProperty("remaining_percent", out var remaining) && remaining.ValueKind == JsonValueKind.Number
+            && UsageNumbers.Percent(remaining) is { } left)
+        {
+            usedPercent = Math.Clamp(100 - left, 0, 100);
+        }
+
+        if (usedPercent is not { } percent)
         {
             return null;
         }
 
         var minutes = window.TryGetProperty("limit_window_seconds", out var seconds) && seconds.ValueKind == JsonValueKind.Number
-            && seconds.TryGetDouble(out var windowSeconds) ? UsageNumbers.Minutes(windowSeconds / SecondsPerMinute) : 0;
+            && seconds.TryGetDouble(out var windowSeconds) ? UsageNumbers.Minutes(windowSeconds / SecondsPerMinute)
+            : window.TryGetProperty("window_duration_mins", out var mins) && mins.ValueKind == JsonValueKind.Number
+                && mins.TryGetDouble(out var windowMinutes) ? UsageNumbers.Minutes(windowMinutes)
+                : 0;
         DateTimeOffset? resetsAt = window.TryGetProperty("reset_at", out var reset) && reset.ValueKind == JsonValueKind.Number
             && reset.TryGetDouble(out var unix) ? UsageNumbers.FromUnixSeconds(unix) : null;
-        return new LimitWindow(usedPercent, minutes, resetsAt);
+        return new LimitWindow(percent, minutes, resetsAt);
     }
+
+    /// <summary>Session (~5 h) as primary, weekly as secondary — same rule Orca uses when labels disagree with durations.</summary>
+    private static (LimitWindow? Session, LimitWindow? Weekly) CodexWindows(LimitWindow? first, LimitWindow? second)
+    {
+        LimitWindow? session = null, weekly = null;
+        foreach (var window in new[] { first, second })
+        {
+            if (window is null)
+            {
+                continue;
+            }
+
+            if (Near(window.WindowMinutes, FiveHourMinutes) && session is null)
+            {
+                session = window;
+            }
+            else if (Near(window.WindowMinutes, SevenDayMinutes) && weekly is null)
+            {
+                weekly = window;
+            }
+        }
+
+        // Unknown durations: keep JSON order so a single odd window still shows.
+        session ??= first is not null && !Near(first.WindowMinutes, SevenDayMinutes) ? first : null;
+        weekly ??= second is not null && !Near(second.WindowMinutes, FiveHourMinutes) ? second
+            : first is not null && Near(first.WindowMinutes, SevenDayMinutes) ? first : null;
+        return (session, weekly);
+    }
+
+    private static bool Near(int minutes, int target) => Math.Abs(minutes - target) <= WindowMinutesTolerance;
 
     /// <summary>
     /// The weekly limits of single models (Opus, Sonnet, Fable), from the "seven_day_*" blocks and from the scoped entries of the

@@ -32,7 +32,14 @@ public partial class ModesPage : Page
         AutoGlyph.Foreground = Palette.BrandBrush;
         ShowAutomation(withHint: true);
 
-        _timer.Tick += async (_, _) => await RefreshAsync();
+        // Active mode and automation badge only: re-planning every mode on a timer burned CPU while idle.
+        _timer.Tick += (_, _) =>
+        {
+            if (!_isBusy && WinModes.App.Services.WindowActivity.IsShown(this))
+            {
+                ShowActiveMode();
+            }
+        };
         _countdown.Tick += (_, _) => ShowAutomation(withHint: false);
         Loaded += async (_, _) =>
         {

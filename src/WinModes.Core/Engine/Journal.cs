@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using WinModes.Core.Planning;
+using WinModes.Core.IO;
 
 namespace WinModes.Core.Engine;
 
@@ -56,19 +57,27 @@ public sealed class JournalStore(string directory)
         Converters = { new JsonStringEnumConverter() },
     };
 
+    private IReadOnlyList<JournalSession>? _cache;
+
     public string Directory { get; } = directory;
 
     public void Save(JournalSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
         AtomicFile.WriteAllText(PathOf(session.Id), JsonSerializer.Serialize(session, Options));
+        _cache = null;
     }
 
     public IReadOnlyList<JournalSession> LoadAll()
     {
+        if (_cache is not null)
+        {
+            return _cache;
+        }
+
         if (!System.IO.Directory.Exists(Directory))
         {
-            return [];
+            return _cache = [];
         }
 
         var sessions = new List<JournalSession>();
@@ -81,7 +90,7 @@ public sealed class JournalStore(string directory)
             }
         }
 
-        return [.. sessions.OrderByDescending(session => session.StartedUtc)];
+        return _cache = [.. sessions.OrderByDescending(session => session.StartedUtc)];
     }
 
     /// <summary>The most recent session that changed something and has not been undone.</summary>

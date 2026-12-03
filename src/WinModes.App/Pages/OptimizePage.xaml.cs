@@ -12,6 +12,8 @@ using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Planning;
 using WinModes.Core.Tuning;
+using WinModes.Core.Text;
+using WinModes.Core.Monitoring;
 
 namespace WinModes.App.Pages;
 

@@ -9,6 +9,7 @@ using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Planning;
 using WinModes.Core.Software;
+using WinModes.Core.Text;
 
 namespace WinModes.App.Pages;
 
