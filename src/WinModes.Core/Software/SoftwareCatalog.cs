@@ -147,4 +147,14 @@ public static class SoftwareCatalog
         new("palemoon", "Pale Moon", SoftwareAudience.Everyday, "Browsers", "Browse with an independent open-source browser and its own extension ecosystem.", "https://www.palemoon.org/", "MoonchildProductions.PaleMoon"),
         new("maxthon", "Maxthon", SoftwareAudience.Everyday, "Browsers", "Browse with Maxthon's tabs, account and workspace features.", "https://www.maxthon.com/", "Maxthon.Maxthon"),
     ]);
+
+    private static readonly Dictionary<(SoftwareAudience Audience, string Category), int> CategoryRanks =
+        Entries
+            .GroupBy(entry => entry.Audience)
+            .SelectMany(group => group.Select(entry => entry.Category).Distinct()
+                .Select((category, index) => (Key: (group.Key, category), Rank: index)))
+            .ToDictionary(item => item.Key, item => item.Rank);
+
+    public static int CategoryRank(SoftwareEntry entry) =>
+        CategoryRanks.TryGetValue((entry.Audience, entry.Category), out var rank) ? rank : int.MaxValue;
 }

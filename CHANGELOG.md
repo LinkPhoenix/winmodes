@@ -8,6 +8,13 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 
 ## [Unreleased]
 
+### Changed
+
+- Processes: refresh feels smoother (CPU primed before the first paint, rows built off the UI thread, icons updated in place, list recycling) and sorting by running time stays correct.
+- Software: the catalog opens faster by virtualizing categories, loading logos in the background and ranking categories once.
+- Settings, Automation and Widget: the same section layout and side navigation; Automation scrolls like the other preference pages; Settings points correctly to Automation for silent switching; Widget greys out graphs and AI detail when Monitoring is off; account rows say Sign-in (optional) when CLI credentials already work.
+- Usage and Widget: Claude and Codex plan usage can be read from the signed-in CLI on this PC, without a separate WinModes sign-in.
+
 ## [0.91.0] - 2026-10-08
 
 ### Added

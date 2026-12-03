@@ -36,10 +36,15 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,18,0">
                 <controls:SectionNav x:Name="CategoryNav" Width="205" Target="{Binding ElementName=CatalogScroll}" AutomationProperties.Name="{l:T 'Software categories'}" />
             </ScrollViewer>
-            <ScrollViewer x:Name="CatalogScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <ItemsControl x:Name="Rows" AutomationProperties.Name="{l:T 'Software catalog'}">
+            <ScrollViewer x:Name="CatalogScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel">
+                <ItemsControl x:Name="Rows" AutomationProperties.Name="{l:T 'Software catalog'}"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              VirtualizingPanel.ScrollUnit="Pixel">
                     <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><controls:AdaptiveCardGrid MinItemWidth="280" MaxColumns="3" Spacing="12" MinItemHeight="260" /></ItemsPanelTemplate>
+                        <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.GroupStyle>
                         <GroupStyle>
@@ -52,7 +57,7 @@
                                 </DataTemplate>
                             </GroupStyle.HeaderTemplate>
                             <GroupStyle.Panel>
-                                <ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><controls:AdaptiveCardGrid MinItemWidth="280" MaxColumns="3" Spacing="12" MinItemHeight="260" /></ItemsPanelTemplate>
                             </GroupStyle.Panel>
                             <GroupStyle.ContainerStyle>
                                 <Style TargetType="GroupItem"><Setter Property="Margin" Value="0,0,0,24" /></Style>

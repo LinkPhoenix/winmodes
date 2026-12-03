@@ -86,7 +86,7 @@
                         <controls:SettingRow x:Name="MemorySetting" Icon="Memory16" Accent="{x:Static app:Palette.Stop}" Title="{l:T 'Memory'}">
                             <ui:ToggleSwitch x:Name="ShowMemory" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Show memory'}" />
                         </controls:SettingRow>
-                        <controls:SettingRow Icon="DataLine24" Accent="{x:Static app:Palette.Apps}"
+                        <controls:SettingRow x:Name="GraphSetting" Icon="DataLine24" Accent="{x:Static app:Palette.Apps}"
                                              Title="{l:T 'History graphs'}" Description="{l:T 'Small CPU and memory graphs under the bars.'}">
                             <ui:ToggleSwitch x:Name="ShowGraph" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'History graphs'}" />
                         </controls:SettingRow>
@@ -99,10 +99,10 @@
                         <controls:SettingRow x:Name="AiToolsSetting" Icon="Bot24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'AI tools total'}">
                             <ui:ToggleSwitch x:Name="ShowAiTools" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Show AI tools total'}" />
                         </controls:SettingRow>
-                        <controls:SettingRow Icon="List24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'Detail per AI tool'}">
+                        <controls:SettingRow x:Name="ToolDetailSetting" Icon="List24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'Detail per AI tool'}">
                             <ui:ToggleSwitch x:Name="ShowToolDetail" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Show detail per AI tool'}" />
                         </controls:SettingRow>
-                        <controls:SettingRow Icon="NumberSymbol24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'AI tools listed'}">
+                        <controls:SettingRow x:Name="MaxToolsSetting" Icon="NumberSymbol24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'AI tools listed'}">
                             <ComboBox x:Name="MaxTools" MinWidth="170" DisplayMemberPath="Label"
                                       SelectionChanged="OnSelectionChanged" AutomationProperties.Name="{l:T 'Number of AI tools listed'}" />
                         </controls:SettingRow>
@@ -125,8 +125,8 @@
 
                 <controls:SettingSection x:Name="ClaudeSection" Header="{l:T 'CLAUDE CODE'}" Icon="Sparkle24" Accent="{x:Static app:Palette.Power}">
                     <StackPanel>
-                        <controls:SettingRow x:Name="ClaudeAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'WinModes account'}">
-                            <ui:Button x:Name="ClaudeAccountButton" MinWidth="110" Click="OnClaudeAccount" AutomationProperties.Name="{l:T 'WinModes account'}" />
+                        <controls:SettingRow x:Name="ClaudeAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'Sign-in (optional)'}">
+                            <ui:Button x:Name="ClaudeAccountButton" MinWidth="110" Click="OnClaudeAccount" AutomationProperties.Name="{l:T 'Sign-in (optional)'}" />
                         </controls:SettingRow>
                         <controls:SettingRow Icon="Eye24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'Show Claude usage'}"
                                              Description="{l:T 'Claude is listed in the plans block of the widget. Turned off, it is neither read nor asked online.'}">
@@ -142,8 +142,8 @@
 
                 <controls:SettingSection x:Name="CodexSection" Header="{l:T 'CODEX'}" Icon="Code24" Accent="{x:Static app:Palette.Container}">
                     <StackPanel>
-                        <controls:SettingRow x:Name="CodexAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Container}" Title="{l:T 'WinModes account'}">
-                            <ui:Button x:Name="CodexAccountButton" MinWidth="110" Click="OnCodexAccount" AutomationProperties.Name="{l:T 'WinModes account'}" />
+                        <controls:SettingRow x:Name="CodexAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Container}" Title="{l:T 'Sign-in (optional)'}">
+                            <ui:Button x:Name="CodexAccountButton" MinWidth="110" Click="OnCodexAccount" AutomationProperties.Name="{l:T 'Sign-in (optional)'}" />
                         </controls:SettingRow>
                         <controls:SettingRow Icon="Eye24" Accent="{x:Static app:Palette.Container}" Title="{l:T 'Show Codex usage'}"
                                              Description="{l:T 'Codex is listed in the plans block of the widget. Turned off, it is neither read nor asked online.'}">
@@ -158,8 +158,8 @@
 
                 <controls:SettingSection x:Name="GrokSection" Header="{l:T 'GROK'}" Icon="Bot24" Accent="{x:Static app:Palette.Apps}">
                     <StackPanel>
-                        <controls:SettingRow x:Name="GrokAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'WinModes account'}">
-                            <ui:Button x:Name="GrokAccountButton" MinWidth="110" Click="OnGrokAccount" AutomationProperties.Name="{l:T 'WinModes account'}" />
+                        <controls:SettingRow x:Name="GrokAccountRow" Icon="Person24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Sign-in (optional)'}">
+                            <ui:Button x:Name="GrokAccountButton" MinWidth="110" Click="OnGrokAccount" AutomationProperties.Name="{l:T 'Sign-in (optional)'}" />
                         </controls:SettingRow>
                         <controls:SettingRow Icon="Eye24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Show Grok usage'}"
                                              Description="{l:T 'Grok is listed in the plans block of the widget. Turned off, it is neither read nor asked online.'}">

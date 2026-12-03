@@ -107,12 +107,18 @@ public partial class WidgetPage : Page
         Gate(MemorySetting, ShowMemory, monitoring.Memory);
         Gate(NetworkSetting, ShowNetwork, monitoring.Network);
         Gate(AiToolsSetting, ShowAiTools, monitoring.AiTools);
+        Gate(ToolDetailSetting, ShowToolDetail, monitoring.AiTools);
+        Gate(MaxToolsSetting, MaxTools, monitoring.AiTools);
+        var graphs = monitoring.Cpu || monitoring.Memory;
+        Gate(GraphSetting, ShowGraph, graphs, Loc.T("Small CPU and memory graphs under the bars."));
     }
 
-    private static void Gate(Controls.SettingRow row, Wpf.Ui.Controls.ToggleSwitch toggle, bool read)
+    private static void Gate(Controls.SettingRow row, FrameworkElement control, bool read, string? onDescription = null)
     {
-        toggle.IsEnabled = read;
-        row.Description = read ? "" : Loc.T("Turned off under Monitoring in Settings: it is not read.");
+        control.IsEnabled = read;
+        row.Description = read
+            ? onDescription ?? ""
+            : Loc.T("Turned off under Monitoring in Settings: it is not read.");
     }
 
     private void OnStats(object? sender, StatsReading reading) => Preview.Show(reading);

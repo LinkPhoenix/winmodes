@@ -38,7 +38,7 @@ public partial class SettingsPage : Page
         idleChoices.AddRange(IdleMinutes.Select(minutes => new Limit(minutes, minutes < 60 ? Loc.F("After {0} minutes", minutes) : Loc.F("After {0} h", minutes / 60))));
         AutoEndIdle.ItemsSource = idleChoices;
         AutoEndIdle.SelectedItem = idleChoices.FirstOrDefault(choice => choice.Gb == settings.AutoEndIdleMinutes) ?? idleChoices[0];
-        JournalPath.Text = Privacy.Path(AppPaths.JournalDirectory);
+        JournalRow.Description = Privacy.Path(AppPaths.JournalDirectory);
         PrivacyMode.IsChecked = settings.PrivacyMode;
         var monitoring = settings.Monitoring;
         MonitorCpu.IsChecked = monitoring.Cpu;
@@ -64,7 +64,7 @@ public partial class SettingsPage : Page
         _loaded = true;
         if (LanguageChoice.SelectedItem is Language savedLanguage && savedLanguage.Code != Loc.Current)
         {
-            LanguageNote.Text = Loc.F("{0} saved. Restart WinModes to use this language.", savedLanguage.Name);
+            LanguageRow.Description = Loc.F("{0} saved. Restart WinModes to use this language.", savedLanguage.Name);
         }
         ShowStartupWarning();
         ShowMonitoringState();
@@ -73,7 +73,7 @@ public partial class SettingsPage : Page
     /// <summary>The options that live on the AI tools cannot be used while their reading is off: they would never see anything.</summary>
     private void ShowMonitoringState()
     {
-        MonitoringGate.Apply(MonitorAiTools.IsChecked == true, ShowAiMemoryInTray, AutoEndIdle);
+        MonitoringGate.Apply(MonitorAiTools.IsChecked == true, ShowAiMemoryInTray, AutoEndIdle, TrayMemoryRow, IdleRow);
     }
 
     private void OnMonitoringChanged(object sender, RoutedEventArgs e)
@@ -113,11 +113,11 @@ public partial class SettingsPage : Page
         {
             // Language is a UI preference; changing it must not update the Windows startup entry.
             (AppSettings.Load() with { Language = language.Code }).SaveUiPreference();
-            LanguageNote.Text = Loc.F("{0} saved. Restart WinModes to use this language.", language.Name);
+            LanguageRow.Description = Loc.F("{0} saved. Restart WinModes to use this language.", language.Name);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            LanguageNote.Text = Loc.F("The language could not be saved: {0}", ex.Message);
+            LanguageRow.Description = Loc.F("The language could not be saved: {0}", ex.Message);
         }
     }
 
@@ -154,7 +154,7 @@ public partial class SettingsPage : Page
             },
         }).Save();
         Privacy.Set(PrivacyMode.IsChecked == true);
-        JournalPath.Text = Privacy.Path(AppPaths.JournalDirectory);
+        JournalRow.Description = Privacy.Path(AppPaths.JournalDirectory);
         (Application.Current as App)?.ApplyDisplaySettings();
     }
 
@@ -183,11 +183,11 @@ public partial class SettingsPage : Page
             }
 
             AtomicFile.WriteAllText(path, updated);
-            WslNote.Text = Loc.T("Saved. It applies the next time WSL starts (after 'wsl --shutdown' or a restart of Docker Desktop).");
+            WslRow.Description = Loc.T("Saved. It applies the next time WSL starts (after 'wsl --shutdown' or a restart of Docker Desktop).");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            WslNote.Text = Loc.F("The .wslconfig file could not be written: {0}", ex.Message);
+            WslRow.Description = Loc.F("The .wslconfig file could not be written: {0}", ex.Message);
         }
     }
 
@@ -201,7 +201,7 @@ public partial class SettingsPage : Page
         }
         else
         {
-            JournalPath.Text = Loc.F("{0} (created at the first mode switch)", Privacy.Path(AppPaths.JournalDirectory));
+            JournalRow.Description = Loc.F("{0} (created at the first mode switch)", Privacy.Path(AppPaths.JournalDirectory));
         }
     }
 

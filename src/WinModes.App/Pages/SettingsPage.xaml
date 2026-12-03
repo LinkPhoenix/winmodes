@@ -8,16 +8,6 @@
       ScrollViewer.CanContentScroll="False"
       Title="{l:T 'Settings'}"
       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
-    <Page.Resources>
-        <Style x:Key="RowStyle" TargetType="Border">
-            <Setter Property="Padding" Value="20,16" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{StaticResource AppCardStrokeBrush}" />
-        </Style>
-        <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource CardCaptionStyle}">
-            <Setter Property="Margin" Value="4,20,0,8" />
-        </Style>
-    </Page.Resources>
 
     <!-- The page scrolls itself (the shell's scrolling is off) so the list of sections stays in view. -->
     <Grid Margin="36,24,0,0" MaxWidth="1326">
@@ -34,40 +24,18 @@
                     <TextBlock Text="{l:T 'Changes are saved as you make them.'}" Style="{StaticResource SecondaryTextStyle}" />
                 </controls:PageHeader>
 
-                <TextBlock Text="{l:T 'STARTUP'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Rocket24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:SettingSection Header="{l:T 'STARTUP'}" Icon="Rocket24" Accent="{x:Static app:Palette.BrandBrush}">
                     <StackPanel>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Start with Windows'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Start WinModes automatically when you sign in.'}" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="StartWithWindows" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Start with Windows'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Start minimized'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'When started with Windows, stay hidden in the notification area instead of opening the window.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="StartMinimized" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Start minimized'}" />
-                            </Grid>
-                        </Border>
+                        <controls:SettingRow Icon="Rocket24" Accent="{x:Static app:Palette.BrandBrush}" Title="{l:T 'Start with Windows'}"
+                                             Description="{l:T 'Start WinModes automatically when you sign in.'}">
+                            <ui:ToggleSwitch x:Name="StartWithWindows" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Start with Windows'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="ArrowMinimize24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Start minimized'}"
+                                             Description="{l:T 'When started with Windows, stay hidden in the notification area instead of opening the window.'}">
+                            <ui:ToggleSwitch x:Name="StartMinimized" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Start minimized'}" />
+                        </controls:SettingRow>
                     </StackPanel>
-                </Border>
+                </controls:SettingSection>
 
                 <!-- Shown only when the startup entry points to a file that is gone. -->
                 <Border x:Name="StartupWarning" Style="{StaticResource CardBorderStyle}" Margin="0,10,0,0" Visibility="Collapsed" BorderThickness="1">
@@ -87,320 +55,124 @@
                     </Grid>
                 </Border>
 
-                <TextBlock Text="{l:T 'WINDOW'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="WindowApps24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
-                    <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{l:T 'Keep running in the notification area'}" FontWeight="SemiBold" />
-                                <TextBlock Text="{l:T 'The close button hides the window; use Quit in the tray menu to exit. Turn off to exit when the window closes.'}"
-                                           FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch x:Name="CloseToTray" Grid.Column="1" VerticalAlignment="Center"
-                                             Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Keep running in the notification area'}" />
-                        </Grid>
-                    </Border>
-                </Border>
-
-                <TextBlock Text="{l:T 'DISPLAY'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="PaintBrush24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:SettingSection Header="{l:T 'WINDOW'}" Icon="WindowApps24" Accent="{x:Static app:Palette.Apps}">
                     <StackPanel>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Theme'}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="ThemeNote" Text="{l:T 'Dark or light. Applied the next time WinModes starts.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ComboBox x:Name="Theme" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
-                                          DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged" AutomationProperties.Name="{l:T 'Theme'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Language'}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="LanguageNote" Text="{l:T 'Applied the next time WinModes starts.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ComboBox x:Name="LanguageChoice" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
-                                          DisplayMemberPath="Name" SelectionChanged="OnLanguageChanged" AutomationProperties.Name="{l:T 'Language'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Show AI memory on the tray icon'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'The notification-area icon shows the memory used by AI tools, in GB. Hover it for the detail per tool.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="ShowAiMemoryInTray" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Show AI memory on the tray icon'}" />
-                            </Grid>
-                        </Border>
+                        <controls:SettingRow Icon="PresenceAvailable24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Keep running in the notification area'}"
+                                             Description="{l:T 'The close button hides the window; use Quit in the tray menu to exit. Turn off to exit when the window closes.'}">
+                            <ui:ToggleSwitch x:Name="CloseToTray" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Keep running in the notification area'}" />
+                        </controls:SettingRow>
                     </StackPanel>
-                </Border>
+                </controls:SettingSection>
 
-                <TextBlock Text="{l:T 'PRIVACY'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="LockClosed24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
-                    <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{l:T 'Privacy mode'}" FontWeight="SemiBold" />
-                                <TextBlock Text="{l:T 'Hides project names, folders, command-line details and your account name, so you can share your screen or take a screenshot. Figures and tool names stay visible.'}"
-                                           FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                            </StackPanel>
-                            <ui:ToggleSwitch x:Name="PrivacyMode" Grid.Column="1" VerticalAlignment="Center"
-                                             Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Privacy mode'}" />
-                        </Grid>
-                    </Border>
-                </Border>
-
-                <TextBlock Text="{l:T 'MODES'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Flash24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:SettingSection Header="{l:T 'DISPLAY'}" Icon="PaintBrush24" Accent="{x:Static app:Palette.Container}">
                     <StackPanel>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Ask before activating a mode'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Show a summary of the changes and wait for your confirmation.'}" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="ConfirmBeforeActivate" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Ask before activating a mode'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Activate a mode when WinModes starts'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Windows asks for administrator permission each time. Skipped when a mode is already active.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ComboBox x:Name="AutoMode" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
-                                          DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged"
-                                          AutomationProperties.Name="{l:T 'Mode to activate when WinModes starts'}" />
-                            </Grid>
-                        </Border>
+                        <controls:SettingRow x:Name="ThemeRow" Icon="DarkTheme24" Accent="{x:Static app:Palette.Container}" Title="{l:T 'Theme'}"
+                                             Description="{l:T 'Dark or light. Applied the next time WinModes starts.'}">
+                            <ComboBox x:Name="Theme" MinWidth="170" DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged" AutomationProperties.Name="{l:T 'Theme'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow x:Name="LanguageRow" Icon="LocalLanguage24" Accent="{x:Static app:Palette.Start}" Title="{l:T 'Language'}"
+                                             Description="{l:T 'Applied the next time WinModes starts.'}">
+                            <ComboBox x:Name="LanguageChoice" MinWidth="170" DisplayMemberPath="Name" SelectionChanged="OnLanguageChanged" AutomationProperties.Name="{l:T 'Language'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow x:Name="TrayMemoryRow" Icon="Bot24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Show AI memory on the tray icon'}"
+                                             Description="{l:T 'The notification-area icon shows the memory used by AI tools, in GB. Hover it for the detail per tool.'}">
+                            <ui:ToggleSwitch x:Name="ShowAiMemoryInTray" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Show AI memory on the tray icon'}" />
+                        </controls:SettingRow>
                     </StackPanel>
-                </Border>
+                </controls:SettingSection>
 
-                <TextBlock Text="{l:T 'MONITORING'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Gauge24" />
-                <TextBlock Margin="4,0,0,8" FontSize="12" TextWrapping="Wrap" Style="{StaticResource SecondaryTextStyle}"
-                           Text="{l:T 'Nothing is read while nothing shows it: the widget, the tray icon or an open page. Turn a reading off to stop it completely.'}" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:SettingSection Header="{l:T 'PRIVACY'}" Icon="LockClosed24" Accent="{x:Static app:Palette.Power}">
                     <StackPanel>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'CPU load'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Read how busy the processor is, for the widget and the Dashboard. Off: it is never read and the CPU figures are hidden.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorCpu" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'CPU load'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'Memory'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Read how much memory the PC uses, for the widget and the Dashboard. Off: it is never read and the memory figures are hidden.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorMemory" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Memory'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'Network speed'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Read the download and upload speed of the network adapters. Off: the adapters are never listed.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorNetwork" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Network speed'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'GPU and disk'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'The GPU and disk counters of the Dashboard. The GPU counter lists every engine of every process: it is the heaviest reading of the app.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorGpuDisk" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'GPU and disk'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'AI tools'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Look for AI and coding tools among the running programs and read the memory and CPU they use. The tray figure, the memory alerts, idle sessions, the usage history, the AI tools page and the AI blocks of the widget and the Dashboard depend on it.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorAiTools" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'AI tools'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'Processes and services'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Count the processes and the running services and rank the biggest memory consumers on the Dashboard.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="MonitorProcesses" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Processes and services'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'Prepare the slow pages'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Read the state of Optimize and Debloat in the background a minute after WinModes starts, so they open already filled. Off: each page reads it when you open it.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="PrepareInBackground" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Prepare the slow pages'}" />
-                            </Grid>
-                        </Border>
+                        <controls:SettingRow Icon="EyeOff24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'Privacy mode'}"
+                                             Description="{l:T 'Hides project names, folders, command-line details and your account name, so you can share your screen or take a screenshot. Figures and tool names stay visible.'}">
+                            <ui:ToggleSwitch x:Name="PrivacyMode" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Privacy mode'}" />
+                        </controls:SettingRow>
                     </StackPanel>
-                </Border>
+                </controls:SettingSection>
 
-                <TextBlock Text="{l:T 'SHORTCUTS AND IDLE SESSIONS'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Keyboard24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
+                <controls:SettingSection Header="{l:T 'MODES'}" Icon="Flash24" Accent="{x:Static app:Palette.Start}">
                     <StackPanel>
-                        <Border Style="{StaticResource RowStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T 'Global keyboard shortcuts'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Ctrl+Alt+1, 2, 3 activate the modes in the order of their cards; Ctrl+Alt+0 deactivates. They work from any app.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ui:ToggleSwitch x:Name="EnableHotkeys" Grid.Column="1" VerticalAlignment="Center"
-                                                 Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Global keyboard shortcuts'}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                    <TextBlock Text="{l:T 'End idle AI sessions automatically'}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{l:T 'Off by default. Closes a project session, and everything it started, after it used no CPU for this long. Unsaved work in it is lost. Desktop apps are never closed.'}"
-                                               FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                                </StackPanel>
-                                <ComboBox x:Name="AutoEndIdle" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
-                                          DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged"
-                                          AutomationProperties.Name="{l:T 'End idle AI sessions automatically'}" />
-                            </Grid>
-                        </Border>
+                        <controls:SettingRow Icon="CheckboxChecked24" Accent="{x:Static app:Palette.Start}" Title="{l:T 'Ask before activating a mode'}"
+                                             Description="{l:T 'Show a summary of the changes and wait for your confirmation.'}">
+                            <ui:ToggleSwitch x:Name="ConfirmBeforeActivate" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Ask before activating a mode'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Play24" Accent="{x:Static app:Palette.BrandBrush}" Title="{l:T 'Activate a mode when WinModes starts'}"
+                                             Description="{l:T 'Windows asks for administrator permission each time. Skipped when a mode is already active. To switch when a program starts, use the Automation page.'}">
+                            <ComboBox x:Name="AutoMode" MinWidth="170" DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged"
+                                      AutomationProperties.Name="{l:T 'Mode to activate when WinModes starts'}" />
+                        </controls:SettingRow>
                     </StackPanel>
-                </Border>
+                </controls:SettingSection>
 
-                <TextBlock Text="{l:T 'WSL AND DOCKER'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Server24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
-                    <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{l:T 'Memory limit for WSL and Docker Desktop'}" FontWeight="SemiBold" />
-                                <TextBlock x:Name="WslNote" FontSize="12" Style="{StaticResource SecondaryTextStyle}"
-                                           Text="{l:T 'Sets \'memory\' in your .wslconfig. It applies the next time WSL starts; a backup of the file is kept beside it.'}" />
-                            </StackPanel>
-                            <ComboBox x:Name="WslMemory" Grid.Column="1" MinWidth="170" VerticalAlignment="Center"
-                                      DisplayMemberPath="Label" SelectionChanged="OnWslMemoryChanged"
+                <controls:SettingSection Header="{l:T 'MONITORING'}" Icon="Gauge24" Accent="{x:Static app:Palette.Neutral}">
+                    <StackPanel>
+                        <controls:SettingRow Icon="Info24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'What is read'}"
+                                             Description="{l:T 'Nothing is read while nothing shows it: the widget, the tray icon or an open page. Turn a reading off to stop it completely.'}" />
+                        <controls:SettingRow Icon="DeveloperBoard24" Accent="{x:Static app:Palette.BrandBrush}" Title="{l:T 'CPU load'}"
+                                             Description="{l:T 'Read how busy the processor is, for the widget and the Dashboard. Off: it is never read and the CPU figures are hidden.'}">
+                            <ui:ToggleSwitch x:Name="MonitorCpu" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'CPU load'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Memory16" Accent="{x:Static app:Palette.Stop}" Title="{l:T 'Memory'}"
+                                             Description="{l:T 'Read how much memory the PC uses, for the widget and the Dashboard. Off: it is never read and the memory figures are hidden.'}">
+                            <ui:ToggleSwitch x:Name="MonitorMemory" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Memory'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Wifi124" Accent="{x:Static app:Palette.Container}" Title="{l:T 'Network speed'}"
+                                             Description="{l:T 'Read the download and upload speed of the network adapters. Off: the adapters are never listed.'}">
+                            <ui:ToggleSwitch x:Name="MonitorNetwork" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Network speed'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="HardDrive24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'GPU and disk'}"
+                                             Description="{l:T 'The GPU and disk counters of the Dashboard. The GPU counter lists every engine of every process: it is the heaviest reading of the app.'}">
+                            <ui:ToggleSwitch x:Name="MonitorGpuDisk" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'GPU and disk'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Bot24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'AI tools'}"
+                                             Description="{l:T 'Look for AI and coding tools among the running programs and read the memory and CPU they use. The tray figure, the memory alerts, idle sessions, the usage history, the AI tools page and the AI blocks of the widget and the Dashboard depend on it.'}">
+                            <ui:ToggleSwitch x:Name="MonitorAiTools" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'AI tools'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Apps24" Accent="{x:Static app:Palette.Start}" Title="{l:T 'Processes and services'}"
+                                             Description="{l:T 'Count the processes and the running services and rank the biggest memory consumers on the Dashboard.'}">
+                            <ui:ToggleSwitch x:Name="MonitorProcesses" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Processes and services'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow Icon="Timer24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'Prepare the slow pages'}"
+                                             Description="{l:T 'Read the state of Optimize and Debloat in the background a minute after WinModes starts, so they open already filled. Off: each page reads it when you open it.'}">
+                            <ui:ToggleSwitch x:Name="PrepareInBackground" Checked="OnMonitoringChanged" Unchecked="OnMonitoringChanged" AutomationProperties.Name="{l:T 'Prepare the slow pages'}" />
+                        </controls:SettingRow>
+                    </StackPanel>
+                </controls:SettingSection>
+
+                <controls:SettingSection Header="{l:T 'SHORTCUTS AND IDLE SESSIONS'}" Icon="Keyboard24" Accent="{x:Static app:Palette.Apps}">
+                    <StackPanel>
+                        <controls:SettingRow Icon="Keyboard24" Accent="{x:Static app:Palette.Apps}" Title="{l:T 'Global keyboard shortcuts'}"
+                                             Description="{l:T 'Ctrl+Alt+1, 2, 3 activate the modes in the order of their cards; Ctrl+Alt+0 deactivates. They work from any app.'}">
+                            <ui:ToggleSwitch x:Name="EnableHotkeys" Checked="OnChanged" Unchecked="OnChanged" AutomationProperties.Name="{l:T 'Global keyboard shortcuts'}" />
+                        </controls:SettingRow>
+                        <controls:SettingRow x:Name="IdleRow" Icon="ClockAlarm24" Accent="{x:Static app:Palette.Power}" Title="{l:T 'End idle AI sessions automatically'}"
+                                             Description="{l:T 'Off by default. Closes a project session, and everything it started, after it used no CPU for this long. Unsaved work in it is lost. Desktop apps are never closed.'}">
+                            <ComboBox x:Name="AutoEndIdle" MinWidth="170" DisplayMemberPath="Label" SelectionChanged="OnAutoModeChanged"
+                                      AutomationProperties.Name="{l:T 'End idle AI sessions automatically'}" />
+                        </controls:SettingRow>
+                    </StackPanel>
+                </controls:SettingSection>
+
+                <controls:SettingSection Header="{l:T 'WSL AND DOCKER'}" Icon="Server24" Accent="{x:Static app:Palette.Container}">
+                    <StackPanel>
+                        <controls:SettingRow x:Name="WslRow" Icon="Server24" Accent="{x:Static app:Palette.Container}" Title="{l:T 'Memory limit for WSL and Docker Desktop'}"
+                                             Description="{l:T 'Sets \'memory\' in your .wslconfig. It applies the next time WSL starts; a backup of the file is kept beside it.'}">
+                            <ComboBox x:Name="WslMemory" MinWidth="170" DisplayMemberPath="Label" SelectionChanged="OnWslMemoryChanged"
                                       AutomationProperties.Name="{l:T 'Memory limit for WSL and Docker Desktop'}" />
-                        </Grid>
-                    </Border>
-                </Border>
+                        </controls:SettingRow>
+                    </StackPanel>
+                </controls:SettingSection>
 
-                <TextBlock Text="{l:T 'DATA'}" Style="{StaticResource SectionTitleStyle}" controls:SectionNav.IsAnchor="True" controls:SectionNav.Icon="Database24" />
-                <Border Style="{StaticResource CardBorderStyle}" Padding="0">
-                    <Border Style="{StaticResource RowStyle}" BorderThickness="0">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{l:T 'Switch history'}" FontWeight="SemiBold" />
-                                <TextBlock x:Name="JournalPath" FontSize="12" Style="{StaticResource SecondaryTextStyle}" />
-                            </StackPanel>
-                            <ui:Button Grid.Column="1" Content="{l:T 'Open folder'}" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnOpenJournal" />
-                        </Grid>
-                    </Border>
-                </Border>
+                <controls:SettingSection Header="{l:T 'DATA'}" Icon="Database24" Accent="{x:Static app:Palette.Neutral}">
+                    <StackPanel>
+                        <controls:SettingRow x:Name="JournalRow" Icon="FolderOpen24" Accent="{x:Static app:Palette.Neutral}" Title="{l:T 'Switch history'}">
+                            <ui:Button Content="{l:T 'Open folder'}" Icon="{ui:SymbolIcon FolderOpen24}" Click="OnOpenJournal" />
+                        </controls:SettingRow>
+                    </StackPanel>
+                </controls:SettingSection>
 
-                <TextBlock Margin="4,16,0,0" FontSize="12" Style="{StaticResource SecondaryTextStyle}"
-                           Text="{l:T 'Automatic switching when a program starts is on the Automation page. Planned, not built yet: switching without a permission prompt.'}" />
+                <TextBlock Margin="4,16,0,0" FontSize="12" Style="{StaticResource SecondaryTextStyle}" TextWrapping="Wrap"
+                           Text="{l:T 'Automatic switching when a program starts, on battery or at set hours, and switching without a Windows permission prompt, are on the Automation page.'}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

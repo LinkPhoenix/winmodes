@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Threading;
 using WinModes.App.Services;
 using WinModes.Core;
 using WinModes.Core.Planning;
@@ -22,13 +23,32 @@ public partial class SoftwarePage : Page
     private bool _busy;
     private SoftwareAudience _audience;
     private Action? _cancelQueue;
+    private int _logoWarmupGeneration;
 
     public SoftwarePage()
     {
         InitializeComponent();
+        Loaded += OnFirstLoaded;
+    }
+
+    private void OnFirstLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnFirstLoaded;
         _rows.AddRange(SoftwareCatalog.Entries.Select(entry => new SoftwareRow(entry, UpdateSelection)));
         _ready = true;
         RefreshCategories();
+        _ = WarmLogosAsync();
+    }
+
+    private async Task WarmLogosAsync()
+    {
+        var generation = ++_logoWarmupGeneration;
+        for (var index = 0; index < _rows.Count; index++)
+        {
+            if (generation != _logoWarmupGeneration) return;
+            if (index % 8 == 0) await Dispatcher.Yield(DispatcherPriority.Background);
+            _rows[index].EnsureLogo();
+        }
     }
 
     private void OnAudienceChanged(object sender, RoutedEventArgs e)
@@ -97,6 +117,7 @@ public partial class SoftwarePage : Page
         Empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSummary(shown.Count);
         UpdateSelection();
+        foreach (var row in shown.Take(24)) row.EnsureLogo();
     }
 
     private void UpdateSummary(int shownCount) => Summary.Text = Loc.F("{0} shown · {1} detected installed · {2} apps in the catalog",
@@ -247,9 +268,9 @@ public partial class SoftwarePage : Page
 
     private sealed class SoftwareRow(SoftwareEntry entry, Action selectionChanged) : INotifyPropertyChanged
     {
-        private readonly int _categoryOrder = SoftwareCatalog.Entries.Where(item => item.Audience == entry.Audience)
-            .Select(item => item.Category).Distinct().ToList().IndexOf(entry.Category);
+        private readonly int _categoryOrder = SoftwareCatalog.CategoryRank(entry);
         private InstalledSoftware? _installed;
+        private ImageSource? _logo;
         private bool _checked;
         private bool _selected;
         private SoftwareInstallResult? _result;
@@ -260,7 +281,7 @@ public partial class SoftwarePage : Page
         public int CategoryOrder => _categoryOrder;
         public string Description => Loc.T(entry.Description);
         public string Note => entry.Note is null ? "" : Loc.T(entry.Note);
-        public ImageSource Logo => SoftwareLogos.Get(entry.Id);
+        public ImageSource? Logo => _logo;
         public string KindText => Loc.T(entry.Kind switch { SoftwareKind.Cli => "CLI tool", SoftwareKind.EditorBridge => "Editor integration", _ => "Desktop app" });
         public Visibility InstallVisibility => entry.WingetId is null ? Visibility.Collapsed : Visibility.Visible;
         public Visibility GuideVisibility => entry.WingetId is null ? Visibility.Visible : Visibility.Collapsed;
@@ -286,6 +307,12 @@ public partial class SoftwarePage : Page
             SoftwareInstallOutcome.Unverified => "Installation unverified · Check WinGet",
             _ => "Installation failed",
         }) + (_result.ExitCode is { } code ? $" ({code})" : "");
+        public void EnsureLogo()
+        {
+            if (_logo is not null) return;
+            _logo = SoftwareLogos.Get(entry.Id);
+            Raise(nameof(Logo));
+        }
         public void Observe(SoftwareInventory inventory)
         {
             _checked = true; _installed = inventory.Find(entry);
