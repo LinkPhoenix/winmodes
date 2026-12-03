@@ -8,6 +8,8 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 
 ## [Unreleased]
 
+## [0.93.0] - 2026-12-03
+
 ### Changed
 
 - Processes: refresh feels smoother (CPU primed before the first paint, rows built off the UI thread, icons updated in place, list recycling) and sorting by running time stays correct.
@@ -327,7 +329,8 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 - Protection: blocklist for security, WSL, Docker, winget, the Microsoft Store, Edge and developer tools.
 - Pages: Dashboard, Services, History, Protection and About.
 
-[Unreleased]: https://github.com/LinkPhoenix/winmodes/compare/v0.91.0...HEAD
+[Unreleased]: https://github.com/LinkPhoenix/winmodes/compare/v0.93.0...HEAD
+[0.93.0]: https://github.com/LinkPhoenix/winmodes/compare/v0.91.0...v0.93.0
 [0.91.0]: https://github.com/LinkPhoenix/winmodes/compare/v0.9.3...v0.91.0
 [0.9.3]: https://github.com/LinkPhoenix/winmodes/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/LinkPhoenix/winmodes/compare/v0.9.1...v0.9.2
