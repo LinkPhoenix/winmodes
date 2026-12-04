@@ -8,6 +8,8 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 
 ## [Unreleased]
 
+## [0.94.0] - 2026-12-04
+
 ### Added
 
 - Widget: see Grok prepaid credits and identify shared weekly usage on the desktop and taskbar, including in the hover card.
@@ -341,7 +343,8 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 - Protection: blocklist for security, WSL, Docker, winget, the Microsoft Store, Edge and developer tools.
 - Pages: Dashboard, Services, History, Protection and About.
 
-[Unreleased]: https://github.com/LinkPhoenix/winmodes/compare/v0.93.0...HEAD
+[Unreleased]: https://github.com/LinkPhoenix/winmodes/compare/v0.94.0...HEAD
+[0.94.0]: https://github.com/LinkPhoenix/winmodes/compare/v0.93.0...v0.94.0
 [0.93.0]: https://github.com/LinkPhoenix/winmodes/compare/v0.91.0...v0.93.0
 [0.91.0]: https://github.com/LinkPhoenix/winmodes/compare/v0.9.3...v0.91.0
 [0.9.3]: https://github.com/LinkPhoenix/winmodes/compare/v0.9.2...v0.9.3
