@@ -7,17 +7,18 @@ namespace WinModes.App.Services;
 /// <summary>
 /// Keeps the last known plan and usage limits of Claude, Codex and Grok for the widget. Figures come from the provider APIs,
 /// with tokens from a WinModes sign-in when present, otherwise from the local Claude Code / Codex CLI homes (same approach as Orca).
-/// Each provider is asked at most once per <see cref="OnlineInterval"/> while something wants them; failures back off, including Retry-After.
+/// Providers are checked every 30 seconds while wanted; failures back off, including Retry-After.
 /// </summary>
 internal static class SubscriptionMonitor
 {
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan OnlineInterval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OnlineInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LongestBackoff = TimeSpan.FromHours(1);
 
     // The plan of a Claude account changes rarely and costs one more request: it is asked again after this long.
     private static readonly TimeSpan ClaudePlanLifetime = TimeSpan.FromHours(12);
+    private static readonly TimeSpan ClaudePlanRetryInterval = TimeSpan.FromMinutes(10);
 
     // No redirect is followed, so the sign-in header can never be sent to another host.
     // User-Agent is set per request (Claude/Codex product strings); a default here would fight those.
@@ -34,6 +35,7 @@ internal static class SubscriptionMonitor
     private static SubscriptionStatus? _codex;
     private static SubscriptionStatus? _grok;
     private static (string Plan, DateTimeOffset At)? _claudePlan;
+    private static DateTimeOffset _nextClaudePlanAttempt = DateTimeOffset.MinValue;
     private static int _refreshing;
     private static (bool Claude, bool Codex, bool Grok) _choice = (true, true, true);
 
@@ -80,6 +82,7 @@ internal static class SubscriptionMonitor
                     if (!askClaude)
                     {
                         (_claude, _claudePlan) = (null, null);
+                        _nextClaudePlanAttempt = DateTimeOffset.MinValue;
                     }
 
                     if (!askCodex)
@@ -97,26 +100,31 @@ internal static class SubscriptionMonitor
                     {
                         var request = OnlineUsage.CodexRequestFor(codex.AccessToken, codex.AccountId);
                         var answer = await AskAsync(request, json => OnlineUsage.ParseCodex(json, now));
-                        answer.Settle(CodexPoll, now);
+                        answer.Settle(CodexPoll, DateTimeOffset.UtcNow);
                         _codex = answer.Value ?? _codex;
                     }
 
                     if (askClaude && ClaudePoll.IsDue(now) && claudeAuth is { } claude)
                     {
-                        if ((_claudePlan is not { } known || now - known.At > ClaudePlanLifetime)
-                            && await AskTextAsync(OnlineUsage.ClaudeProfileRequestFor(claude.AccessToken)) is { } profile
-                            && Subscriptions.ClaudePlanFromProfile(profile) is { } plan)
+                        if (now >= _nextClaudePlanAttempt && (_claudePlan is not { } known || now - known.At > ClaudePlanLifetime))
                         {
-                            _claudePlan = (plan, now);
+                            _nextClaudePlanAttempt = now + ClaudePlanRetryInterval;
+                            if (await AskTextAsync(OnlineUsage.ClaudeProfileRequestFor(claude.AccessToken)) is { } profile
+                                && Subscriptions.ClaudePlanFromProfile(profile) is { } plan)
+                            {
+                                _claudePlan = (plan, now);
+                                _nextClaudePlanAttempt = now + ClaudePlanLifetime;
+                            }
                         }
-                        else if (_claudePlan is null && claude.PlanHint is { Length: > 0 } hint)
+
+                        if (_claudePlan is null && claude.PlanHint is { Length: > 0 } hint)
                         {
                             _claudePlan = (hint, now);
                         }
 
                         var request = OnlineUsage.ClaudeRequestFor(claude.AccessToken);
                         var answer = await AskAsync(request, json => OnlineUsage.ParseClaude(json, _claudePlan?.Plan ?? Loc.T("Plan unknown"), now));
-                        answer.Settle(ClaudePoll, now);
+                        answer.Settle(ClaudePoll, DateTimeOffset.UtcNow);
                         _claude = answer.Value ?? _claude;
                     }
 
@@ -126,7 +134,7 @@ internal static class SubscriptionMonitor
                         var request = tokens is { AccountId: { Length: > 0 } userId } ? OnlineUsage.GrokRequestFor(tokens.AccessToken, userId) : null;
                         var plan = tokens is null ? null : AccountProvider.GrokPlanName(tokens.AccessToken);
                         var answer = await AskAsync(request, json => OnlineUsage.ParseGrok(json, plan ?? Loc.T("Plan unknown"), now));
-                        answer.Settle(GrokPoll, now);
+                        answer.Settle(GrokPoll, DateTimeOffset.UtcNow);
                         _grok = answer.Value ?? _grok;
                     }
 

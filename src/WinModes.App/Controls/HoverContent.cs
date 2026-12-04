@@ -116,7 +116,8 @@ internal static class HoverContent
         {
             if (limit is not null)
             {
-                panel.Children.Add(Limit(limit, now, culture));
+                var title = status?.SharedUsage == true && limit == status.Primary ? Loc.T("Shared weekly limit") : null;
+                panel.Children.Add(Limit(limit, now, culture, title));
             }
         }
 
@@ -134,6 +135,11 @@ internal static class HoverContent
         if (status?.Extra is { } extra)
         {
             panel.Children.Add(Extra(extra, culture));
+        }
+
+        if (status?.Prepaid is { } prepaid)
+        {
+            panel.Children.Add(Note(Subscriptions.PrepaidText(prepaid, culture), 12, small: true));
         }
 
         if (status?.SeenAt is { } seen)
@@ -182,15 +188,19 @@ internal static class HoverContent
         var brush = ended ? Palette.Neutral : Palette.RemainingBrush(left);
 
         var head = new Grid { Margin = new Thickness(0, 16, 0, 6) };
-        head.Children.Add(new TextBlock { Text = title ?? Subscriptions.Capitalize(Loc.F("{0} limit", limit.WindowName)), FontWeight = FontWeights.SemiBold, FontSize = 13 });
-        head.Children.Add(new TextBlock
+        head.ColumnDefinitions.Add(new ColumnDefinition());
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.Children.Add(new TextBlock { Text = title ?? Subscriptions.Capitalize(Loc.F("{0} limit", limit.WindowName)), FontWeight = FontWeights.SemiBold, FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 8, 0) });
+        var amount = new TextBlock
         {
             Text = ended ? Loc.T("reset") : Loc.In(culture, "{0:0} % left", left),
             FontWeight = FontWeights.SemiBold,
             FontSize = 13,
             Foreground = brush,
             HorizontalAlignment = HorizontalAlignment.Right,
-        });
+        };
+        Grid.SetColumn(amount, 1);
+        head.Children.Add(amount);
 
         // The bar is two star columns, so it needs no width: what is left, then what is used.
         var track = new Grid { Height = BarHeight };

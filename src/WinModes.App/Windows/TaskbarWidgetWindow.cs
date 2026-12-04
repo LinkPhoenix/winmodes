@@ -611,7 +611,8 @@ internal sealed class TaskbarWidgetWindow : Window
                 row.Fill.Width = BarWidth * left / 100;
             }
 
-            _credits.Text = showCredits && status?.ResetCredits is { } credits && credits > 0 ? string.Create(culture, $"↻ {credits}") : "";
+            _credits.Text = status?.Prepaid is { } prepaid ? string.Create(culture, $"{prepaid.Balance:0.00} {prepaid.Currency}")
+                : showCredits && status?.ResetCredits is { } credits && credits > 0 ? string.Create(culture, $"↻ {credits}") : "";
             _credits.Visibility = _credits.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 

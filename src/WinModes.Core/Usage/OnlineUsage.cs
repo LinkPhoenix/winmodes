@@ -134,7 +134,15 @@ public static class OnlineUsage
                     _ => null,
                 }
                 : null;
-            return new SubscriptionStatus(GrokTool, plan, new LimitWindow(used, SevenDayMinutes, resetsAt), null, now, Extra: GrokOnDemand(config));
+            var shared = config.TryGetProperty("isUnifiedBillingUser", out var unified) ? unified.ValueKind switch
+            {
+                JsonValueKind.True => (bool?)true,
+                JsonValueKind.False => false,
+                _ => null,
+            } : null;
+            var prepaid = GrokAmount(config, "prepaidBalance") is { } balance ? new PrepaidCredits(balance / 100, "USD") : null;
+            return new SubscriptionStatus(GrokTool, plan, new LimitWindow(used, SevenDayMinutes, resetsAt), null, now,
+                Extra: GrokOnDemand(config), Prepaid: prepaid, SharedUsage: shared);
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException)
         {
@@ -162,22 +170,22 @@ public static class OnlineUsage
     {
         const decimal CentsPerUnit = 100;
 
-        decimal? Amount(string name)
-        {
-            if (!config.TryGetProperty(name, out var block) || block.ValueKind != JsonValueKind.Object || !block.TryGetProperty("val", out var value))
-            {
-                return null;
-            }
+        return GrokAmount(config, "onDemandCap") is { } cap && cap > 0 ? new ExtraUsage((GrokAmount(config, "onDemandUsed") ?? 0) / CentsPerUnit, cap / CentsPerUnit, "USD") : null;
+    }
 
-            return value.ValueKind switch
-            {
-                JsonValueKind.Number when value.TryGetDecimal(out var number) && number >= 0 => number,
-                JsonValueKind.String when decimal.TryParse(value.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var text) && text >= 0 => text,
-                _ => null,
-            };
+    private static decimal? GrokAmount(JsonElement config, string name)
+    {
+        if (!config.TryGetProperty(name, out var block) || block.ValueKind != JsonValueKind.Object || !block.TryGetProperty("val", out var value))
+        {
+            return null;
         }
 
-        return Amount("onDemandCap") is { } cap && cap > 0 ? new ExtraUsage((Amount("onDemandUsed") ?? 0) / CentsPerUnit, cap / CentsPerUnit, "USD") : null;
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number when value.TryGetDecimal(out var number) && number >= 0 => number,
+            JsonValueKind.String when decimal.TryParse(value.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out var text) && text >= 0 => text,
+            _ => null,
+        };
     }
 
     /// <summary>Reads Codex's answer; null when it is not the expected shape.</summary>

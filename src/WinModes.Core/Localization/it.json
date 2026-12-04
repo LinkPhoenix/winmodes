@@ -1,4 +1,7 @@
 {
+  "Shared usage": "Utilizzo condiviso",
+  "Shared weekly limit": "Limite settimanale condiviso",
+  "Prepaid credits: {0:0.00} {1}": "Crediti prepagati: {0:0.00} {1}",
   "{0} of {1} apps processed. See the results for each app.": "{0} di {1} app elaborate. Consulta i risultati di ogni app.",
   "{0} selected across both categories": "{0} selezionate nelle due categorie",
   "{0} shown · {1} detected installed · {2} apps in the catalog": "{0} mostrate · {1} rilevate installate · {2} nel catalogo",

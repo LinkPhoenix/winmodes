@@ -38,13 +38,16 @@ public sealed record ExtraUsage(decimal Used, decimal Limit, string Currency)
     public double UsedPercent => Limit <= 0 ? 0 : (double)Math.Clamp(Used / Limit * 100, 0, 100);
 }
 
+/// <summary>Purchased credits available for additional usage.</summary>
+public sealed record PrepaidCredits(decimal Balance, string Currency);
+
 /// <summary>What is known locally about the user's plan for one AI tool.</summary>
 /// <param name="SeenAt">When the tool last recorded the limits; null when it records none.</param>
 /// <param name="ResetCredits">Limit resets the account has in reserve; known only from the online reading.</param>
 /// <param name="ModelLimits">Weekly limits of single models; known only from the online reading.</param>
 /// <param name="Extra">Extra usage billed beyond the plan, when the account turned it on; known only from the online reading.</param>
 public sealed record SubscriptionStatus(string Tool, string Plan, LimitWindow? Primary, LimitWindow? Secondary, DateTimeOffset? SeenAt, int? ResetCredits = null,
-    IReadOnlyList<ModelLimit>? ModelLimits = null, ExtraUsage? Extra = null);
+    IReadOnlyList<ModelLimit>? ModelLimits = null, ExtraUsage? Extra = null, PrepaidCredits? Prepaid = null, bool? SharedUsage = null);
 
 /// <summary>
 /// Words for the plan and the usage limits the providers return. Figures come from the providers' own answers
@@ -136,6 +139,16 @@ public static partial class Subscriptions
             detail += "\n" + (credits <= 0 ? Loc.T("No limit reset in reserve") : Loc.N(credits, "1 limit reset in reserve", "{0} limit resets in reserve"));
         }
 
+        if (status.SharedUsage == true)
+        {
+            detail += "\n" + Loc.T("Shared usage");
+        }
+
+        if (status.Prepaid is { } prepaid)
+        {
+            detail += "\n" + PrepaidText(prepaid, culture);
+        }
+
         if (status.SeenAt is { } seen && now - seen > StaleAfter)
         {
             detail += "\n" + Loc.F("As of {0}", Local(seen));
@@ -146,6 +159,9 @@ public static partial class Subscriptions
     }
 
     private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(1);
+
+    public static string PrepaidText(PrepaidCredits credits, CultureInfo culture) =>
+        Loc.In(culture, "Prepaid credits: {0:0.00} {1}", credits.Balance, credits.Currency);
 
     /// <summary>A moment as local clock time, in the offset of <paramref name="now"/>: "2 Oct 14:30".</summary>
     public static string LocalTime(DateTimeOffset moment, DateTimeOffset now, CultureInfo culture) => moment.ToOffset(now.Offset).ToString("d MMM HH:mm", culture);

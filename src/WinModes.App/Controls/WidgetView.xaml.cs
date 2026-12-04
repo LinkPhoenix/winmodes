@@ -109,7 +109,9 @@ public partial class WidgetView : UserControl
             var shortValue = remaining is { } left ? string.Create(culture, $"{left:0} %") : value.Length > 0 ? value : "–";
             // The second limit gets its own bar unless it has started over since the figure was recorded.
             var second = remaining is not null && status.Secondary is { } secondary && !secondary.HasReset(now) ? secondary : null;
-            return new PlanRow(status.Tool, status.Plan, value, detail, remaining ?? 0, Visible(remaining is not null), icon, shortValue, status.ResetCredits is { } credits ? $"↻ {credits}" : "")
+            var compactCredits = status.Prepaid is { } prepaid ? string.Create(culture, $"{prepaid.Balance:0.00} {prepaid.Currency}")
+                : status.ResetCredits is { } credits ? $"↻ {credits}" : "";
+            return new PlanRow(status.Tool, status.Plan, value, detail, remaining ?? 0, Visible(remaining is not null), icon, shortValue, compactCredits)
             {
                 WindowName = Capitalize(status.Primary?.WindowName),
                 SecondWindowName = Capitalize(second?.WindowName),

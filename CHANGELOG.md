@@ -8,6 +8,18 @@ To publish a release, list the changes under **Unreleased**, then run `pwsh -NoP
 
 ## [Unreleased]
 
+### Added
+
+- Widget: see Grok prepaid credits and identify shared weekly usage on the desktop and taskbar, including in the hover card.
+
+### Changed
+
+- Widget: refresh Claude, Codex and Grok plan usage roughly every 30 seconds, with longer waits when a provider rejects requests.
+
+### Fixed
+
+- Widget: long limit names wrap in hover cards instead of overlapping the remaining percentage.
+
 ## [0.93.0] - 2026-12-03
 
 ### Changed

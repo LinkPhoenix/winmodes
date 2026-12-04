@@ -73,6 +73,45 @@ public sealed class OnlineUsageTests : IDisposable
     }
 
     [Fact]
+    public void GrokAnswer_ReadsSharedUsageAndPrepaidCreditsSeparatelyFromSpending()
+    {
+        const string json = """{"config":{"creditUsagePercent":37.5,"currentPeriod":{"type":"USAGE_PERIOD_TYPE_WEEKLY"},"isUnifiedBillingUser":true,"prepaidBalance":{"val":"1250"},"onDemandUsed":{"val":300},"onDemandCap":{"val":5000}}}""";
+        var status = OnlineUsage.ParseGrok(json, "SuperGrok", Now)!;
+
+        Assert.True(status.SharedUsage);
+        Assert.Equal(new PrepaidCredits(12.50m, "USD"), status.Prepaid);
+        Assert.Equal(new ExtraUsage(3m, 50m, "USD"), status.Extra);
+        var description = Subscriptions.Describe(status, Now, CultureInfo.GetCultureInfo("en-US"));
+        Assert.Contains("Shared usage", description.Detail);
+        Assert.Contains("Prepaid credits: 12.50 USD", description.Detail);
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("{\"prepaidBalance\":null}")]
+    [InlineData("{\"prepaidBalance\":{}}")]
+    [InlineData("{\"prepaidBalance\":{\"val\":-1}}")]
+    [InlineData("{\"prepaidBalance\":{\"val\":\"invalid\"}}")]
+    public void GrokAnswer_DoesNotInventMissingOrInvalidCredits(string fields)
+    {
+        var config = System.Text.Json.Nodes.JsonNode.Parse(fields)!.AsObject();
+        config["currentPeriod"] = new System.Text.Json.Nodes.JsonObject { ["type"] = "USAGE_PERIOD_TYPE_WEEKLY" };
+        var status = OnlineUsage.ParseGrok(new System.Text.Json.Nodes.JsonObject { ["config"] = config }.ToJsonString(), "Grok", Now)!;
+        Assert.Null(status.Prepaid);
+        Assert.Null(status.SharedUsage);
+    }
+
+    [Fact]
+    public void GrokAnswer_ShowsAnExplicitZeroBalanceWithoutClaimingUsageIsShared()
+    {
+        const string json = """{"config":{"currentPeriod":{"type":"USAGE_PERIOD_TYPE_WEEKLY"},"isUnifiedBillingUser":false,"prepaidBalance":{"val":0}}}""";
+        var status = OnlineUsage.ParseGrok(json, "Grok", Now)!;
+        Assert.False(status.SharedUsage);
+        Assert.Equal(new PrepaidCredits(0m, "USD"), status.Prepaid);
+        Assert.DoesNotContain("Shared usage", Subscriptions.Describe(status, Now, CultureInfo.GetCultureInfo("en-US")).Detail);
+    }
+
+    [Fact]
     public void GrokAnswer_WithoutPercentIsUnused_AndOtherPeriodsAreIgnored()
     {
         var unused = OnlineUsage.ParseGrok("""{"config":{"currentPeriod":{"type":"USAGE_PERIOD_TYPE_WEEKLY"}}}""", "SuperGrok", Now);
